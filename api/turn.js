@@ -5,7 +5,9 @@
 // and video tries the direct link only, as before.
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  const { CF_TURN_KEY_ID, CF_TURN_API_TOKEN } = process.env;
+  // Trimmed: a space or line break pasted along with a code would make Cloudflare refuse it.
+  const CF_TURN_KEY_ID = process.env.CF_TURN_KEY_ID?.trim();
+  const CF_TURN_API_TOKEN = process.env.CF_TURN_API_TOKEN?.trim();
   if (!CF_TURN_KEY_ID || !CF_TURN_API_TOKEN) { res.status(503).json({ error: 'Relay is not set up' }); return; }
   try {
     const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(CF_TURN_KEY_ID)}/credentials/generate-ice-servers`, {
