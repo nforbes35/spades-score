@@ -13,7 +13,8 @@ export default async function handler(req, res) {
       headers: { Authorization: `Bearer ${CF_TURN_API_TOKEN}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ ttl: 6 * 60 * 60 }), // good for one long game night
     });
-    if (!r.ok) { res.status(502).json({ error: 'Relay refused' }); return; }
+    // Cloudflare's answer code says what's wrong (401/403: the API token; 404: the key id), never the keys themselves.
+    if (!r.ok) { res.status(502).json({ error: 'Relay refused', status: r.status, hint: r.status === 404 ? 'check CF_TURN_KEY_ID' : r.status === 401 || r.status === 403 ? 'check CF_TURN_API_TOKEN' : undefined }); return; }
     const data = await r.json();
     const list = Array.isArray(data.iceServers) ? data.iceServers : data.iceServers ? [data.iceServers] : [];
     res.status(200).json({ iceServers: list });
