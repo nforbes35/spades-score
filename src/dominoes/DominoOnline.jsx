@@ -233,14 +233,24 @@ function DominoRoom({ code, isHost = false, tv = false, name, avatar, onLeave, o
   }
 
   /** Host: everyone gets the table; each seated player their own tiles, locked for their device. */
-  const sendAll = useCallback(async (t, only) => {
+  // Once for everybody (every device hears every message anyway), not a copy per device: on a slow connection
+  // far away the copies piled up and moves showed up late. Each player's tiles go only when they change, or on
+  // the regular resync.
+  const sentHands = useRef({});
+  const sendAll = useCallback(async (t, only, resync = false) => {
     if (!t) return;
     const pub = publicTable(t);
-    for (const p of only ? [only] : room.peers) {
-      room.send({ type: 'd-table', table: pub }, p.id);
+    const targets = only ? [only] : room.peers;
+    if (!only && targets.length) room.send({ type: 'd-table', table: pub });
+    for (const p of targets) {
+      if (only) room.send({ type: 'd-table', table: pub }, p.id);
       const seat = seatOf(t, p.id);
       if (seat >= 0 && t.round?.hands && keys && p.pub) {
-        const box = await seal(keys, p.pub, t.round.hands[seat]);
+        const tiles = t.round.hands[seat];
+        const key = `${p.pub}|${handNo(t)}|${JSON.stringify(tiles)}`;
+        if (!only && !resync && sentHands.current[p.id] === key) continue;
+        sentHands.current[p.id] = key;
+        const box = await seal(keys, p.pub, tiles);
         room.send({ type: 'd-hand', hand: handNo(t), box }, p.id);
       }
     }
@@ -249,7 +259,7 @@ function DominoRoom({ code, isHost = false, tv = false, name, avatar, onLeave, o
   useEffect(() => { if (isHost) sendAll(table); }, [isHost, table, peerKey, keys]);
   useEffect(() => {
     if (!isHost) return undefined;
-    const timer = setInterval(() => sendAll(tableRef.current), RESYNC_MS);
+    const timer = setInterval(() => sendAll(tableRef.current, null, true), RESYNC_MS);
     return () => clearInterval(timer);
   }, [isHost, sendAll]);
   useEffect(() => { if (!isHost && hostPeer) room.send({ type: 'd-hello' }, hostPeer.id); }, [isHost, hostPeer?.id, hostPeer?.pub, me.pub]);

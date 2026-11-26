@@ -5,8 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { soundDevice } from './place.js';
 import { tr } from './i18n.js';
 
-const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
-// Optional relay for networks that block direct connections (some cellular carriers).
+let ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+// Optional relay for networks that block direct connections (many cellular carriers, other countries).
 if (import.meta.env.VITE_TURN_URL) {
   ICE.push({
     urls: import.meta.env.VITE_TURN_URL,
@@ -14,8 +14,37 @@ if (import.meta.env.VITE_TURN_URL) {
     credential: import.meta.env.VITE_TURN_CREDENTIAL,
   });
 }
+// Or a relay from /api/turn (Cloudflare's, set up in Vercel): asked for once, when someone first joins video.
+let iceAsked;
+function loadIce() {
+  iceAsked ??= fetch('/api/turn', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => { if (Array.isArray(d?.iceServers) && d.iceServers.length) ICE = [...ICE, ...d.iceServers]; })
+    .catch(() => {});
+  return Promise.race([iceAsked, new Promise((r) => setTimeout(r, 2500))]);
+}
 
-const videoConstraints = (facing) => ({ facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } });
+// Faces don't need to be sharp, and with a direct link to every other phone each one sends its video several
+// times over: kept small, video leaves room for the game itself on a slow connection (the cards arrived late).
+// The table camera (the TV's big picture) gets more.
+const videoConstraints = (facing) => (facing === 'user'
+  ? { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { max: 24 } }
+  : { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { max: 24 } });
+const MAX_KBPS = { user: 450, environment: 1000 };
+
+/** Cap how much video goes to one phone (several are sent at once, one per person). */
+async function capVideo(pc, facing) {
+  for (const sender of pc.getSenders()) {
+    if (sender.track?.kind !== 'video') continue;
+    try {
+      const params = sender.getParameters();
+      if (!params.encodings?.length) params.encodings = [{}];
+      params.encodings[0].maxBitrate = (MAX_KBPS[facing] ?? 450) * 1000;
+      params.encodings[0].maxFramerate = 24;
+      await sender.setParameters(params);
+    } catch { /* not supported here: the browser picks */ }
+  }
+}
 
 /**
  * Keep the face centred, like Apple's Center Stage, where the browser lets a page ask for it (auto framing on
@@ -70,7 +99,8 @@ export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false 
     s = { pc, makingOffer: false, ignoreOffer: false, polite: meRef.current.id > id };
     pcs.current.set(id, s);
     const rtc = (m) => sendRef.current({ type: 'rtc', ...m }, id);
-    pc.ontrack = (e) => setRemotes((r) => ({ ...r, [id]: e.streams[0] ?? new MediaStream([e.track]) }));
+    // A fresh stream object each time, so a camera turned on later (after Audio only) shows up straight away.
+    pc.ontrack = (e) => setRemotes((r) => ({ ...r, [id]: new MediaStream(e.streams[0]?.getTracks() ?? [e.track]) }));
     pc.onicecandidate = (e) => { if (e.candidate) rtc({ candidate: e.candidate.toJSON() }); };
     pc.onnegotiationneeded = async () => {
       try {
@@ -85,9 +115,11 @@ export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false 
     };
     pc.onconnectionstatechange = () => {
       if (pc.connectionState === 'failed') pc.restartIce();
+      if (pc.connectionState === 'connected') capVideo(pc, facingRef.current);
     };
     const stream = localRef.current;
     stream?.getTracks().forEach((t) => pc.addTrack(t, stream));
+    capVideo(pc, facingRef.current);
     return s;
   }, []);
 
@@ -128,6 +160,7 @@ export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false 
   /** Turn on the camera (unless this is a TV) and join the call. `audioOnly` joins with just the mic. */
   const join = useCallback(async ({ audioOnly = false } = {}) => {
     setError('');
+    await loadIce();
     if (!receiveOnly) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -177,9 +210,23 @@ export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false 
 
   const toggleMic = () => { setTouched(true); setMicOn((v) => !v); };
   const toggleSpeaker = () => { setTouched(true); setSpeakerOn((v) => !v); };
-  const toggleCam = () => {
-    const t = localRef.current?.getVideoTracks()[0];
-    if (t) { t.enabled = !t.enabled; setCamOn(t.enabled); }
+  const toggleCam = async () => {
+    const stream = localRef.current;
+    if (!stream) return;
+    const t = stream.getVideoTracks()[0];
+    if (t) { t.enabled = !t.enabled; setCamOn(t.enabled); return; }
+    // Joined with Audio only: turn the camera on now and send it to everyone in the call.
+    try {
+      const fresh = await navigator.mediaDevices.getUserMedia({ video: videoConstraints(facingRef.current) });
+      const track = fresh.getVideoTracks()[0];
+      frameFaces(track, facingRef.current);
+      stream.addTrack(track);
+      for (const { pc } of pcs.current.values()) { pc.addTrack(track, stream); capVideo(pc, facingRef.current); }
+      setCamOn(true);
+      setLocal(new MediaStream(stream.getTracks()));
+    } catch {
+      setError(tr('The camera or microphone was blocked. Allow them in this browser’s settings, then try again.'));
+    }
   };
   /** Switch between the rear camera (the table) and the front one (faces). */
   const flip = async () => {
@@ -198,6 +245,7 @@ export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false 
       stream.addTrack(track);
       track.enabled = camOn;
       facingRef.current = next;
+      for (const { pc } of pcs.current.values()) capVideo(pc, next);
       setLocal(new MediaStream(stream.getTracks()));
     } catch { /* that camera isn't available */ }
   };

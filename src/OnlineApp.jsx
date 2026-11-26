@@ -239,16 +239,26 @@ function OnlineRoom({ code, isHost = false, tv = false, name, avatar, onLeave, o
   }
 
   /** Host: send the table to everyone, each seated player their own (locked) cards. */
-  const sendAll = useCallback(async (t, only) => {
+  // Every device in the room hears every message (`to` is only checked on arrival), so the table goes out once
+  // for everybody rather than once per device: on a slow connection far away, a copy per device piled up and
+  // the cards showed up many seconds late. Each player's own cards still go just to them, and only when they
+  // change (or on the regular resync, in case one went missing).
+  const sentHands = useRef({});
+  const sendAll = useCallback(async (t, only, resync = false) => {
     if (!t) return;
     const pub = publicTable(t);
     const targets = only ? [only] : room.peers;
+    if (!only && targets.some((p) => p.role !== 'tv' && p.role !== 'guest')) room.send({ type: 'o-table', table: pub });
     for (const p of targets) {
       if (p.role === 'tv' || p.role === 'guest') { if (t.game) room.send({ type: 'state', game: t.game }, p.id); continue; }
-      room.send({ type: 'o-table', table: pub }, p.id);
+      if (only) room.send({ type: 'o-table', table: pub }, p.id);
       const seat = seatOf(t, p.id);
       if (seat >= 0 && t.round?.hands && keys && p.pub) {
-        const box = await seal(keys, p.pub, t.round.hands[seat]);
+        const cards = t.round.hands[seat];
+        const key = `${p.pub}|${t.game.hands.length}|${cards.join(',')}`;
+        if (!only && !resync && sentHands.current[p.id] === key) continue;
+        sentHands.current[p.id] = key;
+        const box = await seal(keys, p.pub, cards);
         room.send({ type: 'o-hand', hand: t.game.hands.length, box }, p.id);
       }
     }
@@ -258,7 +268,7 @@ function OnlineRoom({ code, isHost = false, tv = false, name, avatar, onLeave, o
   useEffect(() => { if (isHost) sendAll(table); }, [isHost, table, peerKey, keys]);
   useEffect(() => {
     if (!isHost) return undefined;
-    const timer = setInterval(() => sendAll(tableRef.current), RESYNC_MS);
+    const timer = setInterval(() => sendAll(tableRef.current, null, true), RESYNC_MS);
     return () => clearInterval(timer);
   }, [isHost, sendAll]);
   useEffect(() => { if (!isHost && hostPeer) room.send({ type: 'o-hello' }, hostPeer.id); }, [isHost, hostPeer?.id, hostPeer?.pub, me.pub]);
@@ -1679,7 +1689,7 @@ export function MyCallButtons({ call, onMore }) {
           <Icon name={call.micOn ? 'mic' : 'micOff'} size={16} />
         </button>
       )}
-      {call.local && call.local.getVideoTracks().length > 0 && (
+      {call.local && (
         <button type="button" className={call.camOn ? '' : 'off'} onClick={call.toggleCam} aria-label={call.camOn ? tr('Turn camera off') : tr('Turn camera on')}>
           <Icon name={call.camOn ? 'video' : 'videoOff'} size={16} />
         </button>

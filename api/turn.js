@@ -1,0 +1,23 @@
+// Hands out short-lived logins for a video relay (Vercel serverless function). Video chat normally links phones
+// directly; some networks (many cellular carriers, other countries) block that, and the video never shows.
+// A relay passes the video along instead. This uses Cloudflare's TURN relay: the key id and token are private
+// Vercel settings (CF_TURN_KEY_ID, CF_TURN_API_TOKEN), never in the code. Without them it says "not set up"
+// and video tries the direct link only, as before.
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const { CF_TURN_KEY_ID, CF_TURN_API_TOKEN } = process.env;
+  if (!CF_TURN_KEY_ID || !CF_TURN_API_TOKEN) { res.status(503).json({ error: 'Relay is not set up' }); return; }
+  try {
+    const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(CF_TURN_KEY_ID)}/credentials/generate-ice-servers`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${CF_TURN_API_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ttl: 6 * 60 * 60 }), // good for one long game night
+    });
+    if (!r.ok) { res.status(502).json({ error: 'Relay refused' }); return; }
+    const data = await r.json();
+    const list = Array.isArray(data.iceServers) ? data.iceServers : data.iceServers ? [data.iceServers] : [];
+    res.status(200).json({ iceServers: list });
+  } catch {
+    res.status(502).json({ error: 'Relay unreachable' });
+  }
+}
