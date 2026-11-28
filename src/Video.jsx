@@ -62,6 +62,42 @@ export function CallButtons({ call, showFlip = true, size = 20 }) {
   );
 }
 
+/** A small note on a person's tile when their video isn't getting through (connecting for a while, or failed). */
+export function LinkNote({ call, id }) {
+  const note = call?.linkNote?.(id);
+  return note ? <span className="link-note">{note}</span> : null;
+}
+
+/**
+ * Who's in the video chat and whether each one gets your video: so when someone can't see you, it shows who,
+ * and whether it's the link between you (can't connect) or your camera.
+ */
+export function CallStatus({ call }) {
+  if (!call.joined || !call.inCall.length) return null;
+  const sending = Boolean(call.local?.getVideoTracks().length) && call.camOn;
+  return (
+    <div className="card group call-status">
+      <div className="call-status-title">{tr('Who can see you')}</div>
+      {call.inCall.map((p) => {
+        const link = call.links[p.id]?.state;
+        const sees = (p.sees ?? []).includes(call.meId);
+        const role = p.role === 'otv' || p.role === 'tv' ? ` (${tr('TV')})` : '';
+        const [icon, text] = link === 'failed' ? ['⚠️', tr('Can’t connect')]
+          : link !== 'connected' ? ['⏳', tr('Connecting…')]
+          : !sending ? ['📷', tr('Your camera is off')]
+          : sees ? ['✅', tr('Sees you')]
+          : ['⚠️', tr('Connected, but your video isn’t arriving')];
+        return (
+          <div key={p.id} className="call-status-row">
+            <span className="cs-name">{p.name || tr('Someone')}{role}</span>
+            <span className="cs-state">{icon} {text}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function SoundNote({ call }) {
   if (!call.soundBy) return null;
   if (call.soundBy.role === 'otv') {

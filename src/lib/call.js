@@ -62,11 +62,15 @@ async function frameFaces(track, facing) {
 /**
  * `room` is useRoom's result, `me`/`setMe` this device's room identity (the call sets me.call and
  * me.mic). `facing` is the camera to start with: 'environment' (rear) for the table, 'user' for faces.
- * TV screens join with `receiveOnly`.
+ * TV screens join with `receiveOnly`. `watch`: this device sees (but doesn't hear) the video of anyone in the call
+ * without joining it itself; it says so in the room (me.watch) so those in the call connect to it.
  */
-export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false }) {
+export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false, watch = false }) {
   const [local, setLocal] = useState(null);
   const [remotes, setRemotes] = useState({});
+  // How each direct video link is doing: id → { state: 'connecting' | 'connected' | 'failed', since }.
+  const [links, setLinks] = useState({});
+  const setLink = (id, state) => setLinks((l) => (l[id]?.state === state ? l : { ...l, [id]: { state, since: Date.now() } }));
   const [micOn, setMicOn] = useState(true);
   const [speakerOn, setSpeakerOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
@@ -75,6 +79,9 @@ export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false 
   const pcs = useRef(new Map());
   const localRef = useRef(null);
   const facingRef = useRef(facing);
+  const watchRef = useRef(watch);
+  watchRef.current = watch;
+  useEffect(() => { if (watch && !me.watch) setMe((m) => ({ ...m, watch: true })); }, [watch, me.watch]);
   const sendRef = useRef(room.send);
   sendRef.current = room.send;
   const meRef = useRef(me);
@@ -85,6 +92,7 @@ export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false 
     if (!s) return;
     s.pc.close();
     pcs.current.delete(id);
+    setLinks((l) => { const next = { ...l }; delete next[id]; return next; });
     setRemotes((r) => {
       const next = { ...r };
       delete next[id];
@@ -113,30 +121,40 @@ export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false 
         s.makingOffer = false;
       }
     };
+    setLink(id, 'connecting');
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === 'failed') pc.restartIce();
+      const st = pc.connectionState;
+      setLink(id, st === 'connected' ? 'connected' : st === 'failed' ? 'failed' : 'connecting');
+      if (st === 'failed') pc.restartIce();
       if (pc.connectionState === 'connected') capVideo(pc, facingRef.current);
     };
     const stream = localRef.current;
-    stream?.getTracks().forEach((t) => pc.addTrack(t, stream));
+    if (stream) stream.getTracks().forEach((t) => pc.addTrack(t, stream));
+    else {
+      // Only watching: ask for their video and sound (that also starts the connection).
+      pc.addTransceiver('video', { direction: 'recvonly' });
+      pc.addTransceiver('audio', { direction: 'recvonly' });
+    }
     capVideo(pc, facingRef.current);
     return s;
   }, []);
 
-  // Keep one connection to every other device that's in the call.
+  // In the call: one connection to every other device in it, and to everyone just watching. Only watching:
+  // one to each device in the call. (Before, video only went to those who had joined too: a lone person in the
+  // video chat was seen by nobody.)
   const inCall = me.call;
-  const peerKey = room.peers.filter((p) => p.call).map((p) => p.id).sort().join(',');
+  const peerKey = room.peers.filter((p) => p.call || (inCall && p.watch)).map((p) => p.id).sort().join(',');
   useEffect(() => {
-    if (!inCall) return;
+    if (!inCall && !watch) { for (const id of [...pcs.current.keys()]) close(id); return; }
     const wanted = new Set(peerKey ? peerKey.split(',') : []);
     for (const id of wanted) connect(id);
     for (const id of [...pcs.current.keys()]) if (!wanted.has(id)) close(id);
-  }, [inCall, peerKey, connect, close]);
+  }, [inCall, watch, peerKey, connect, close]);
 
   /** Messages of type "rtc" from the room come here. */
   const handle = useCallback(async (m) => {
     if (m.kind === 'leave') { close(m.from); return; }
-    if (!meRef.current.call) return;
+    if (!meRef.current.call && !watchRef.current) return;
     const s = connect(m.from);
     const { pc } = s;
     try {
@@ -168,6 +186,8 @@ export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false 
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         });
         localRef.current = stream;
+        // Connections made while only watching: start sending on them too.
+        for (const { pc } of pcs.current.values()) { stream.getTracks().forEach((t) => pc.addTrack(t, stream)); capVideo(pc, facingRef.current); }
         frameFaces(stream.getVideoTracks()[0], facingRef.current);
         setLocal(stream);
         setCamOn(!audioOnly);
@@ -186,7 +206,7 @@ export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false 
     localRef.current = null;
     setLocal(null);
     setTouched(false);
-    setMe((m) => ({ ...m, call: false, mic: false }));
+    setMe((m) => ({ ...m, call: false, mic: false, sees: [] }));
   }, [close, setMe]);
 
   // One device per place handles sound (see place.js). Until someone changes it by hand, follow that.
@@ -197,7 +217,8 @@ export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false 
   const isTv = me.role === 'otv';
   const tvHere = me.call && me.place && !isTv ? room.peers.find((p) => p.call && p.role === 'otv' && p.place === me.place) : null;
   useEffect(() => {
-    if (touched || !me.call) return;
+    if (touched) return;
+    if (!me.call) { setSpeakerOn(false); return; } // only watching: the video, without sound (join to hear)
     if (isTv) { setMicOn(false); setSpeakerOn(true); return; }
     setMicOn(handlesSound && !receiveOnly);
     setSpeakerOn(handlesSound && !tvHere);
@@ -256,12 +277,36 @@ export function useCall({ room, me, setMe, facing = 'user', receiveOnly = false 
   }, []);
 
   // The other devices' videos, with who they are.
+  // Tell the others whose video arrives here, so each phone can show who can (and can't) see it.
+  const seeing = me.call || watch ? Object.keys(remotes).filter((id) => links[id]?.state === 'connected' && remotes[id].getVideoTracks().some((t) => t.readyState === 'live')).sort().join(',') : '';
+  useEffect(() => {
+    if (!me.call && !watch) return;
+    if ((me.sees ?? []).join(',') !== seeing) setMe((m) => ({ ...m, sees: seeing ? seeing.split(',') : [] }));
+  }, [seeing, me.call, watch]);
+  // A slow link only counts as a problem after a few seconds (they normally connect in one or two).
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!Object.values(links).some((l) => l.state === 'connecting')) return undefined;
+    const t = setInterval(() => tick((n) => n + 1), 2000);
+    return () => clearInterval(t);
+  }, [links]);
+  /** Trouble with this person's video, in words (null: fine, or not in the call). */
+  const linkNote = (id) => {
+    const peer = room.peers.find((p) => p.id === id);
+    if ((!me.call && !watch) || !peer?.call) return null;
+    const l = links[id];
+    if (l?.state === 'failed') return tr('Video can’t connect');
+    if ((!l || l.state === 'connecting') && Date.now() - (l?.since ?? Date.now()) > 6000) return tr('Video connecting…');
+    return null;
+  };
+
   const videos = room.peers
     .filter((p) => remotes[p.id])
     .map((p) => ({ peer: p, stream: remotes[p.id] }));
 
   return {
-    joined: Boolean(me.call), local, videos, micOn, speakerOn, camOn, error,
+    joined: Boolean(me.call), local, videos, micOn, speakerOn, camOn, error, links, linkNote,
+    inCall: room.peers.filter((p) => p.call || p.watch), meId: me.id,
     mirrored: facingRef.current === 'user',
     soundBy: tvHere ?? (handlesSound || isTv ? null : leader),
     join, leave, handle, toggleMic, toggleSpeaker, toggleCam, flip,

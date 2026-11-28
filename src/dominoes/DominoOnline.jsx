@@ -14,7 +14,7 @@ import { useCall } from '../lib/call.js';
 import { useTurnAlerts, sendTurnAlert, alertPermission } from '../lib/push.js';
 import { saveGame, forgetSaved } from '../lib/saved.js';
 import { nameKey } from '../lib/stats.js';
-import { VideoTile, CallButtons, SoundNote } from '../Video.jsx';
+import { VideoTile, CallButtons, SoundNote, LinkNote, CallStatus } from '../Video.jsx';
 import DeckPicker from '../DeckPicker.jsx';
 import { RulesSheet } from '../learn/Learn.jsx';
 import { ConnectionBanner, ReactSheet, ReactionsLayer, TableMenu, SpeakingRings, MyCallButtons, useTvFit, TvControls, TvInviteCard } from '../OnlineApp.jsx';
@@ -171,7 +171,7 @@ function DominoRoom({ code, isHost = false, tv = false, name, avatar, onLeave, o
   }, []);
 
   const room = useRoom(code, me, onMessage);
-  const call = useCall({ room, me, setMe, facing: 'user', receiveOnly: tv });
+  const call = useCall({ room, me, setMe, facing: 'user', receiveOnly: tv, watch: !tv });
   const [icons, handleAvatar] = useAvatars(room, me, avatar);
   const hostPeer = isHost ? null : room.peers.find((p) => p.role === 'dhost');
   const hostRef = useRef(hostPeer);
@@ -897,6 +897,7 @@ function DominoTable({ table, mySeat, tiles, icons, isHost, send, act, onLeave, 
             {stream && <SpeakingRings stream={stream} />}
           </>
         )}
+        {who && !who.bot && who.id !== me.id && <LinkNote call={call} id={who.id} />}
       </div>
     );
   };
@@ -910,6 +911,7 @@ function DominoTable({ table, mySeat, tiles, icons, isHost, send, act, onLeave, 
         {stream && <VideoTile stream={stream} muted={who.id === me.id || !call.speakerOn} mirrored={who.id === me.id} className={showVideo ? '' : 'no-video'} />}
         {!showVideo && <Avatar value={who ? icons[who.id] : null} name={who?.name ?? '?'} bot={who?.bot} className="seat-icon" />}
         {stream && <SpeakingRings stream={stream} tile />}
+        {who && !who.bot && who.id !== me.id && <LinkNote call={call} id={who.id} />}
       </div>
     );
   };
@@ -1088,6 +1090,7 @@ function DominoTable({ table, mySeat, tiles, icons, isHost, send, act, onLeave, 
           <div className="call-sheet">
             <CallButtons call={{ ...call, leave: () => { setCallOpen(false); call.leave(); } }} size={22} />
             <SoundNote call={call} />
+            <CallStatus call={call} />
           </div>
         </Sheet>
       )}

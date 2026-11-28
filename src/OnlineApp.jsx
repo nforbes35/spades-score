@@ -22,7 +22,7 @@ import { useDeck } from './lib/decks.js';
 import { Avatar, ProfileEditor } from './Avatar.jsx';
 import { loadName, saveName, loadAvatar, saveAvatar, useAvatars } from './lib/profile.js';
 import { useTableLayout, Icon, FannedHand, BagMeter, PlayingCard, CardBack, Sheet, RulesFields, Toggle, Segmented, useToast, Confetti, StatusDot, CardText, useCountUp } from './components.jsx';
-import { VideoTile, CallButtons, SoundNote, useTvStart, SoundPrompt } from './Video.jsx';
+import { VideoTile, CallButtons, SoundNote, useTvStart, SoundPrompt, LinkNote, CallStatus } from './Video.jsx';
 import { HandRow } from './Scoreboard.jsx';
 import { history } from './lib/scoring.js';
 import { tr, tx, langMsg, tMsg, getLang, setLang, LANGS } from './lib/i18n.js';
@@ -157,7 +157,7 @@ function OnlineRoom({ code, isHost = false, tv = false, name, avatar, onLeave, o
   useEffect(() => { if (inPlay) write(LAST_SETTINGS_KEY, table.settings); }, [inPlay, table?.settings]);
 
   const room = useRoom(code, me, onMessage);
-  const call = useCall({ room, me, setMe, facing: 'user', receiveOnly: tv });
+  const call = useCall({ room, me, setMe, facing: 'user', receiveOnly: tv, watch: !tv });
   const statsSync = useStatsSync(room);
   const [icons, iconMessage] = useAvatars(room, me, avatar);
   const hostPeer = isHost ? null : room.peers.find((p) => p.role === 'ohost');
@@ -1137,6 +1137,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
                   </>
                 )}
                 {teases[s] > 0 && <SpadeTease level={teases[s]} />}
+                {who && !who.bot && who.id !== me.id && <LinkNote call={call} id={who.id} />}
                 {r?.dealer === s && <span className="dealer-chip">D</span>}
               </div>
               {/* With big videos on, each player's name and books/bid are in the title bar over their tile instead */}
@@ -1202,6 +1203,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
                 onChange={(on) => setTableMode(on ? 'video' : 'full')} />
             </div>
             <SoundNote call={call} />
+            <CallStatus call={call} />
           </div>
         </Sheet>
       )}
@@ -1683,6 +1685,7 @@ function BigVideos({ onTap, table, posOf, mySeat, me, call, icons, videoOf, peer
             {stream && <VideoTile stream={stream} muted={mine || !call.speakerOn} mirrored={mine} className={showVideo ? '' : 'no-video'} />}
             {!showVideo && <Avatar value={icons[who.id]} name={who.name} bot={who.bot} className="big-icon" />}
             {teases[s] > 0 && <SpadeTease level={teases[s]} />}
+            {!mine && !who.bot && <LinkNote call={call} id={who.id} />}
             <div className="big-title">
               <span className="big-name">{micOff && <Icon name="micOff" size={13} />}{s === mySeat ? tr('You') : who.name}{r?.dealer === s && <span className="big-dealer">D</span>}</span>
               {/* Video chat only: the card this player put down this trick (no table to see it on) */}
