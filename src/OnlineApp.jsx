@@ -1016,7 +1016,8 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   // Measured (the space really left on this phone, after its notch and home bar); until then, an estimate.
   // Jumbo play (upright phone): a screen of its own, the players in a diamond and your hand big below (see below).
   const jumboPlay = isJumbo() && !tv && mySeat >= 0 && layout === 'tall' && !big
-    && (table.phase === 'playing' || (['scored', 'over'].includes(table.phase) && showingLast));
+    // (and while the hand's score shows: it opens over this screen, no switching back to the table)
+    && ['playing', 'scored', 'over'].includes(table.phase);
   const twoRows = sorted.length > 7;
   const jumboMaxW = !(jumboBid || jumboPlay) ? Infinity
     // Two rows, each a card tall (1.4 × its width) plus 35 for the fan's curve and lift, the second pulled up by 18%

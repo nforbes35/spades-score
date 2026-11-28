@@ -4,7 +4,21 @@
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const btn = (t) => [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === t);
 
+// Any error, written on the screen (the simulator can only be screenshotted).
+function showErrors() {
+  const box = document.createElement('pre');
+  box.style.cssText = 'position:fixed;left:0;right:0;top:30%;z-index:99999;background:#a00e;color:#fff;font:11px monospace;padding:6px;margin:0;white-space:pre-wrap;display:none';
+  document.addEventListener('DOMContentLoaded', () => document.body.append(box));
+  if (document.body) document.body.append(box);
+  const add = (t) => { box.style.display = 'block'; box.textContent += `${String(t).slice(0, 400)}\n`; };
+  addEventListener('error', (e) => add(`${e.message} @${e.filename?.split('/').pop()}:${e.lineno}`));
+  addEventListener('unhandledrejection', (e) => add(`promise: ${e.reason?.message ?? e.reason}`));
+  const orig = console.error;
+  console.error = (...a) => { add(a.map((x) => (x?.stack ?? String(x))).join(' ')); orig(...a); };
+}
+
 export async function devAuto(step) {
+  showErrors();
   try {
     Object.keys(localStorage).filter((k) => /spades-join|spades-last-online|^spades-online-table-/.test(k)).forEach((k) => localStorage.removeItem(k));
     localStorage.setItem('family-games-jumbo', '1');
@@ -31,6 +45,22 @@ export async function devAuto(step) {
     btn('3')?.click();
     await wait(300);
     [...document.querySelectorAll('button')].find((x) => /^Bid 3/.test(x.textContent.trim()))?.click();
+    if (step !== 'hand') return;
+    // Play the whole hand: whenever it's this player's turn, the first card that can be played.
+    for (let i = 0; i < 600; i++) {
+      const hand = document.querySelector('.jp-hand, .hand-dock');
+      if (document.querySelector('.my-turn, .dock-head') && hand) {
+        const c = hand.querySelector('.pcard:not(.dim)');
+        const mine = document.querySelector('.jumbo-play.my-turn') || document.querySelector('.dock-head')?.textContent.startsWith('Your turn');
+        if (mine && c) {
+          c.click();
+          await wait(250);
+          [...document.querySelectorAll('button')].find((x) => /^Play/.test(x.textContent.trim()))?.click();
+        }
+      }
+      if (document.querySelector('.hand-result, .result-sheet') || /Hand 2/.test(document.body.innerText)) break;
+      await wait(500);
+    }
   } catch (e) { console.warn('devauto', e); }
 }
 
