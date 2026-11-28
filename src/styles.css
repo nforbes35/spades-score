@@ -2732,3 +2732,7 @@ button.choice:active { transform: scale(0.98); }
 :root[data-jumbo='on'] .app.online:not(.tv-mode) .player-spot.bottom .avatar { width: 38px; height: 38px; }
 :root[data-jumbo='on'] .app.online:not(.tv-mode) .player-spot .avatar .seat-icon { font-size: 16px; }
 :root[data-jumbo='on'] .app.online:not(.tv-mode) .player-spot .bid-secs { zoom: 0.85; }
+
+.jb-unbid { grid-column: 1 / -1; justify-self: center; padding: 5px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.38); font-size: 16px; font-weight: 800; }
+.jb-unbid b { font-size: 20px; color: #8fdcff; margin-right: 2px; }
+.jb-unbid.over { background: rgba(230, 80, 60, 0.6); }

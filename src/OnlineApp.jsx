@@ -988,9 +988,9 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   const trickCards = showingLast ? r.lastTrick.cards : r?.trick ?? [];
 
   const { layout, zoom: screenZoom } = useTableLayout();
-  // Jumbo bidding: two rows of cards between the bids (top) and the bid buttons (bottom). About 430 of the screen's
+  // Jumbo bidding: two rows of cards between the bids (top) and the bid buttons (bottom). About 470 of the screen's
   // own pixels go to those; two overlapping rows of cards stand about 2.3 card-widths tall.
-  const jumboMaxW = jumboBid ? Math.max(58, (window.innerHeight / screenZoom - 430) / 2.3) : Infinity;
+  const jumboMaxW = jumboBid ? Math.max(58, (window.innerHeight / screenZoom - 470) / 2.3) : Infinity;
   // The spade bluff slider: under your cards when upright, just to their right when sideways.
   const bluff = tease && cards && !dealing && !coverCards && ['bidding', 'playing'].includes(table.phase) && (
     <label className="spade-bluff">
@@ -1044,7 +1044,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   return (
     <>
       {handView || jumboBid ? (
-        <HandView jumbo={jumboBid} scoreText={scoreText} posOf={posOf} reactions={reactions} onReact={canReact ? () => setReactTo(mySeat) : null} mySeat={mySeat} table={table} st={st} myTurn={myTurn} left={left} hurry={hurry} call={call}
+        <HandView jumbo={jumboBid} unbid={unbid} scoreText={scoreText} posOf={posOf} reactions={reactions} onReact={canReact ? () => setReactTo(mySeat) : null} mySeat={mySeat} table={table} st={st} myTurn={myTurn} left={left} hurry={hurry} call={call}
           handArea={<>{handArea}{layout !== 'wide' && !jumboBid && bluff}</>} actionArea={actionArea} onTable={jumboBid ? null : () => setHandView(false)} onMore={() => setCallOpen(true)}
           onJoinCall={() => setJoinOpen(true)} entry={seatEntry(hand, mySeat)}
           onTracker={table.settings.cardTracker && table.phase === 'playing' ? () => setTrackerOpen(true) : null} />
@@ -1486,7 +1486,7 @@ const PLAY_STYLE_CHOICES = [
  * Hand view: only your cards, big, as if holding them, for when the table's on the TV. Swipe a card up to
  * throw it on the table. Bidding, the turn, the score and video chat are at hand; one tap goes back.
  */
-function HandView({ jumbo = false, scoreText, posOf, reactions, onReact, mySeat, table, st, myTurn, left, hurry, call, handArea, actionArea, onTable, onMore, onJoinCall, entry, onTracker }) {
+function HandView({ jumbo = false, unbid = null, scoreText, posOf, reactions, onReact, mySeat, table, st, myTurn, left, hurry, call, handArea, actionArea, onTable, onMore, onJoinCall, entry, onTracker }) {
   const game = table.game;
   const status = myTurn ? (table.phase === 'bidding' ? tr('Your bid') : tr('Your turn')) : turnText(table);
   const mine = table.phase === 'bidding' ? null : `${entry.books}/${isNil(entry.call) ? tr(nilLabel(entry.call)) : entry.bid}`;
@@ -1524,6 +1524,14 @@ function HandView({ jumbo = false, scoreText, posOf, reactions, onReact, mySeat,
               <b className="jb-val">{scoreText(s)}</b>
             </div>
           ))}
+          {/* Books nobody has bid on yet (13 minus the bids so far) */}
+          {unbid != null && (
+            <div className={`jb-unbid${unbid < 0 ? ' over' : ''}`}>
+              {unbid >= 0
+                ? <><b>{unbid}</b> {unbid === 1 ? tr('book left to bid') : tr('books left to bid')}</>
+                : <>{tr('Overbid by {n}', { n: -unbid })}</>}
+            </div>
+          )}
         </div>
       )}
       <div className="hv-feed" aria-live="polite">

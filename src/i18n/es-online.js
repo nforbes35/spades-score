@@ -101,6 +101,8 @@ export default {
   'Play {card}': 'Jugar {card}',
   'Hand {n} · to {target}': 'Mano {n} · a {target}',
   'Hand': 'Mano',
+  'book left to bid': 'baza sin apostar',
+  'books left to bid': 'bazas sin apostar',
   'Jumbo mode': 'Modo grande',
   'Everything bigger, easier to see': 'Todo más grande, más fácil de ver',
   'To': 'A',
