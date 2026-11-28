@@ -847,6 +847,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   const myTurn = mySeat >= 0 && r?.turn === mySeat && ['bidding', 'playing'].includes(table.phase) && !r?.papiGame;
   const [selected, setSelected] = useState(null);
   const [trackerOpen, setTrackerOpen] = useState(false);
+  const [handRoom, setHandRoom] = useState(null); // Jumbo bidding: the space free for your cards ({ h, w })
   const [sending, setSending] = useState(false);
   const [peeked, setPeeked] = useState(null); // hand number whose cards I've looked at
   const [blindAsk, setBlindAsk] = useState(false); // confirming a blind nil bid
@@ -989,7 +990,12 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   const { layout, zoom: screenZoom } = useTableLayout();
   // Jumbo bidding: two rows of cards between the bids (top) and the bid buttons (bottom). About 470 of the screen's
   // own pixels go to those; two overlapping rows of cards stand about 2.3 card-widths tall.
-  const jumboMaxW = jumboBid ? Math.max(58, (window.innerHeight / screenZoom - 470) / 2.3) : Infinity;
+  // Measured (the space really left on this phone, after its notch and home bar); until then, an estimate.
+  const jumboMaxW = !jumboBid ? Infinity
+    // Two rows, each a card tall (1.4 × its width) plus 35 for the fan's curve and lift, the second pulled up by 18%
+    // of the hand's width: 2.8w + 70 − 0.18·width = the height there is.
+    : handRoom ? Math.max(48, (handRoom.h - 8 - 70 + 0.18 * handRoom.w) / 2.8)
+    : Math.max(58, (window.innerHeight / screenZoom - 470) / 2.3);
   // The spade bluff slider: under your cards when upright, just to their right when sideways.
   const bluff = tease && cards && !dealing && !coverCards && ['bidding', 'playing'].includes(table.phase) && (
     <label className="spade-bluff">
@@ -1043,7 +1049,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   return (
     <>
       {handView || jumboBid ? (
-        <HandView jumbo={jumboBid} unbid={unbid} scoreText={scoreText} posOf={posOf} reactions={reactions} onReact={canReact ? () => setReactTo(mySeat) : null} mySeat={mySeat} table={table} st={st} myTurn={myTurn} left={left} hurry={hurry} call={call}
+        <HandView jumbo={jumboBid} onRoom={setHandRoom} unbid={unbid} scoreText={scoreText} posOf={posOf} reactions={reactions} onReact={canReact ? () => setReactTo(mySeat) : null} mySeat={mySeat} table={table} st={st} myTurn={myTurn} left={left} hurry={hurry} call={call}
           handArea={<>{handArea}{layout !== 'wide' && !jumboBid && bluff}</>} actionArea={actionArea} onTable={jumboBid ? null : () => setHandView(false)} onMore={() => setCallOpen(true)}
           onJoinCall={() => setJoinOpen(true)} entry={seatEntry(hand, mySeat)}
           onTracker={table.settings.cardTracker && table.phase === 'playing' ? () => setTrackerOpen(true) : null} />
@@ -1485,10 +1491,21 @@ const PLAY_STYLE_CHOICES = [
  * Hand view: only your cards, big, as if holding them, for when the table's on the TV. Swipe a card up to
  * throw it on the table. Bidding, the turn, the score and video chat are at hand; one tap goes back.
  */
-function HandView({ jumbo = false, unbid = null, scoreText, posOf, reactions, onReact, mySeat, table, st, myTurn, left, hurry, call, handArea, actionArea, onTable, onMore, onJoinCall, entry, onTracker }) {
+function HandView({ jumbo = false, onRoom, unbid = null, scoreText, posOf, reactions, onReact, mySeat, table, st, myTurn, left, hurry, call, handArea, actionArea, onTable, onMore, onJoinCall, entry, onTracker }) {
   const game = table.game;
   const status = myTurn ? (table.phase === 'bidding' ? tr('Your bid') : tr('Your turn')) : turnText(table);
   const mine = table.phase === 'bidding' ? null : `${entry.books}/${isNil(entry.call) ? tr(nilLabel(entry.call)) : entry.bid}`;
+  // Jumbo bidding: tell the table how much height the cards have, so they're sized to fit it exactly.
+  const handBox = useRef(null);
+  useLayoutEffect(() => {
+    const el = handBox.current;
+    if (!jumbo || !onRoom || !el) return undefined;
+    const tell = () => onRoom({ h: el.clientHeight, w: el.clientWidth });
+    const ro = new ResizeObserver(tell);
+    ro.observe(el);
+    tell();
+    return () => ro.disconnect();
+  }, [jumbo]);
   return (
     <div className={`hand-view${myTurn ? ' my-turn' : ''}${jumbo ? ' jumbo-bid' : ''}`}>
       <header className="hv-top">
@@ -1540,7 +1557,7 @@ function HandView({ jumbo = false, unbid = null, scoreText, posOf, reactions, on
           </span>
         ))}
       </div>
-      <div className="hv-hand">{handArea}</div>
+      <div className="hv-hand" ref={handBox}>{handArea}</div>
       <div className="hv-action">{actionArea}</div>
     </div>
   );

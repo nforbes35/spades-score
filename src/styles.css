@@ -2742,3 +2742,11 @@ button.choice:active { transform: scale(0.98); }
 .hand-view.jumbo-bid .hv-hand .facedown-fan { height: 150px; margin-top: 18px; }
 .hand-view.jumbo-bid .hv-hand .facedown-fan .pcard { --w: 74px; margin-left: -37px; top: 26px; }
 .hand-view.jumbo-bid .hv-hand .blind-choice { gap: 10px; padding-top: 0; }
+
+/* Jumbo bidding: the bid button smaller and right at the bottom, the hand gets the room (the hand's box doesn't
+   grow with its cards, so it can be measured) */
+.hand-view.jumbo-bid { padding-bottom: max(4px, calc(env(safe-area-inset-bottom) * 0.6)); padding-top: max(6px, calc(env(safe-area-inset-top) * 0.8)); }
+.hand-view.jumbo-bid .hv-hand { overflow: visible; }
+.hand-view.jumbo-bid .hv-action { min-height: 0; margin-top: 6px; }
+.hand-view.jumbo-bid .bid-pad { gap: 6px; }
+.hand-view.jumbo-bid .bid-pad .go { min-height: 36px; padding: 6px 14px; font-size: 15px; border-radius: 12px; }
