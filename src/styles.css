@@ -2710,3 +2710,8 @@ button.choice:active { transform: scale(0.98); }
 .tracker-card.red { color: #c62828; }
 .tracker-card.gone { background: #ddd; color: #999; border-color: transparent; opacity: 0.45; text-decoration: line-through; }
 .tracker-card.mine { box-shadow: 0 0 0 2px #e0a800; }
+
+/* Jumbo mode (a phone's own setting): the game is drawn bigger (see measureLayout). To make room, the small
+   face-down card piles and the verse in the middle step aside on phones; the TV keeps them. */
+:root[data-jumbo='on'] .app.online:not(.tv-mode) .spot-backs,
+:root[data-jumbo='on'] .app.online:not(.tv-mode) .table-verse { display: none; }

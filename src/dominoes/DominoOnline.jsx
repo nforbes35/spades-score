@@ -22,7 +22,7 @@ import { useDeck } from '../lib/decks.js';
 import { pickBotNames } from '../lib/bots.js';
 import { Avatar, ProfileEditor } from '../Avatar.jsx';
 import { loadName, saveName, loadAvatar, saveAvatar, useAvatars } from '../lib/profile.js';
-import { Icon, Segmented, Toggle, useToast, Confetti, Sheet, useTableLayout } from '../components.jsx';
+import { Icon, Segmented, Toggle, useToast, Confetti, Sheet, useTableLayout, isJumbo, setJumbo } from '../components.jsx';
 import Domino from './Domino.jsx';
 import { fitBoard, END_ZOOM } from './board.js';
 import { AIM, aimPages, swipeDirection, handTileWidth } from './handmode.js';
@@ -754,6 +754,7 @@ function DominoTable({ table, mySeat, tiles, icons, isHost, send, act, onLeave, 
     onEditProfile && { icon: 'edit', label: tr('My name & picture'), onClick: onEditProfile },
     { icon: 'share', label: tr('Game code & QR'), note: tr('Rejoin on another phone'), onClick: () => setInviteOpen(true) },
     { icon: 'tv', label: tr('Add a TV'), onClick: () => setTvOpen(true) },
+    { icon: 'expand', label: tr('Jumbo mode'), note: tr('Everything bigger, easier to see'), on: isJumbo(), onClick: () => setJumbo(!isJumbo()) },
     { icon: 'cards', label: tr('How to play'), onClick: () => setRulesOpen(true) },
     { icon: 'cards', label: tr('Table theme'), onClick: () => setDecksOpen(true) },
     alerts && {

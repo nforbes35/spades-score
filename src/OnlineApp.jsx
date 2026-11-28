@@ -21,7 +21,7 @@ import { RulesSheet } from './learn/Learn.jsx';
 import { useDeck } from './lib/decks.js';
 import { Avatar, ProfileEditor } from './Avatar.jsx';
 import { loadName, saveName, loadAvatar, saveAvatar, useAvatars } from './lib/profile.js';
-import { useTableLayout, Icon, FannedHand, BagMeter, PlayingCard, CardBack, Sheet, RulesFields, Toggle, Segmented, useToast, Confetti, StatusDot, CardText, useCountUp } from './components.jsx';
+import { useTableLayout, isJumbo, setJumbo, Icon, FannedHand, BagMeter, PlayingCard, CardBack, Sheet, RulesFields, Toggle, Segmented, useToast, Confetti, StatusDot, CardText, useCountUp } from './components.jsx';
 import { VideoTile, CallButtons, SoundNote, useTvStart, SoundPrompt, LinkNote, CallStatus } from './Video.jsx';
 import { HandRow } from './Scoreboard.jsx';
 import { history } from './lib/scoring.js';
@@ -1087,6 +1087,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
               mySeat >= 0 && { icon: 'hand', label: tr('Hand view'), note: tr('Just your cards, big'), onClick: () => setHandView(true) },
               { icon: 'tv', label: tr('Add a TV'), onClick: () => setTvOpen(true) },
               { icon: 'cards', label: tr('Cards & table'), onClick: () => setDecksOpen(true) },
+              { icon: 'expand', label: tr('Jumbo mode'), note: tr('Everything bigger, easier to see'), on: isJumbo(), onClick: () => setJumbo(!isJumbo()) },
               { icon: 'cards', label: tr('How to play'), onClick: () => setRulesOpen(true) },
               { icon: 'flip', label: 'Language / Idioma', note: LANGS.find((l) => l.id === getLang())?.label, onClick: () => setLang(getLang() === 'es' ? 'en' : 'es') },
               // Turn alerts: always listed, with a note saying what's needed when they can't work here

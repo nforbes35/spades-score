@@ -559,6 +559,12 @@ export function StatusDot({ on, label }) {
  *  screen with your hand in a strip along the bottom; on a big screen it's all drawn bigger (`zoom`).
  *  'tall': a phone or tablet held upright (a tablet's drawn like a big phone, zoomed).
  */
+// Jumbo mode (this device): the game drawn as on the smallest phone it's made for, scaled up to fill the screen, so
+// every card, name and button is bigger. For anyone who finds the regular size hard to see.
+const JUMBO_KEY = 'family-games-jumbo';
+let jumbo = (() => { try { return localStorage.getItem(JUMBO_KEY) === '1'; } catch { return false; } })();
+export const isJumbo = () => jumbo;
+
 function measureLayout() {
   if (typeof window === 'undefined') return { layout: 'tall', zoom: 1 };
   const w = window.innerWidth, h = window.innerHeight;
@@ -566,22 +572,34 @@ function measureLayout() {
   const bigSideways = w >= 900 && h > 520 && w > h * 1.15;
   const bigUpright = !phoneSideways && !bigSideways && w >= 600;
   // Big screens: lay out as on a phone (sideways ~900 wide, upright ~430 wide), then scale up to fill the window.
-  const zoom = bigSideways ? Math.max(1, Math.min(h / 440, w / 900))
+  // Jumbo: as on a 320-wide phone upright (or a 330-high one sideways), however big this screen is.
+  const zoom = jumbo
+    ? (phoneSideways || bigSideways ? Math.max(1, Math.min(h / 330, w / 600)) : Math.max(1, Math.min(w / 320, h / 600)))
+    : bigSideways ? Math.max(1, Math.min(h / 440, w / 900))
     : bigUpright ? Math.max(1, Math.min(w / 430, h / 932)) : 1;
   // (h: the window's height, so a window made taller or shorter at the same zoom still redraws to fill it)
   return { layout: phoneSideways || bigSideways ? 'wide' : 'tall', zoom, h: zoom > 1 ? h : 0 };
 }
 let current = measureLayout();
 const layoutListeners = new Set();
+function relayout() {
+  const next = measureLayout();
+  if (next.layout === current.layout && next.zoom === current.zoom && next.h === current.h) return;
+  current = next;
+  document.documentElement.dataset.layout = next.layout;
+  layoutListeners.forEach((fn) => fn());
+}
+/** Switch Jumbo mode on or off on this device (remembered). */
+export function setJumbo(on) {
+  jumbo = Boolean(on);
+  try { localStorage.setItem(JUMBO_KEY, jumbo ? '1' : '0'); } catch { /* not saved */ }
+  document.documentElement.dataset.jumbo = jumbo ? 'on' : '';
+  relayout();
+}
 if (typeof window !== 'undefined') {
   document.documentElement.dataset.layout = current.layout;
-  addEventListener('resize', () => {
-    const next = measureLayout();
-    if (next.layout === current.layout && next.zoom === current.zoom && next.h === current.h) return;
-    current = next;
-    document.documentElement.dataset.layout = next.layout;
-    layoutListeners.forEach((fn) => fn());
-  });
+  document.documentElement.dataset.jumbo = jumbo ? 'on' : '';
+  addEventListener('resize', relayout);
 }
 export function useTableLayout() {
   return useSyncExternalStore((fn) => { layoutListeners.add(fn); return () => layoutListeners.delete(fn); }, () => current);
