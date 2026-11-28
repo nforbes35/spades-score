@@ -2835,3 +2835,11 @@ button.choice:active { transform: scale(0.98); }
 .jp-unbid b { color: #8fdcff; }
 .jp-unbid.over b { color: #ff7b6b; }
 .jp-line2 { margin-top: 1px; }
+
+/* Your seat (upright phone, table view): stacked like the seat across from you, your picture centred under theirs
+   at the bottom of the table and your bid/books pill under it. Short phones keep their compact table, where the top
+   seat is side by side too. */
+@media not ((orientation: portrait) and (max-height: 740px)) {
+  :root[data-layout='tall'] .app.online.at-table:not(.tv-mode) .player-spot.bottom { flex-direction: column; align-items: center; gap: 4px; bottom: 50px; }
+  :root[data-layout='tall'] .app.online.at-table:not(.tv-mode) .table-verse { bottom: 24%; }
+}
