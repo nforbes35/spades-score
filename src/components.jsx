@@ -630,10 +630,12 @@ function zoomIsDoubled() {
 /** The style that draws the game `zoom` times bigger and fills the window (big screens, Jumbo mode). */
 export function fitStyle(zoom) {
   if (!(zoom > 1)) return undefined;
-  const h = window.innerHeight / zoom;
+  // The screen's real visible height (dvh), not window.innerHeight: Chrome on an iPhone reports a shorter window than
+  // it shows, which left the game short with an empty band at the bottom.
+  const h = `calc(100dvh / ${zoom})`;
   if (!zoomIsDoubled()) return { zoom, height: h, minHeight: 0 };
   // `scale` rather than `transform`, so the page's slide-in animation (a transform) doesn't undo it.
-  return { width: window.innerWidth / zoom, height: h, minHeight: 0, scale: String(zoom), transformOrigin: '0 0' };
+  return { width: `calc(100vw / ${zoom})`, height: h, minHeight: 0, scale: String(zoom), transformOrigin: '0 0' };
 }
 
 export function useTableLayout() {

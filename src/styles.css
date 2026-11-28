@@ -2750,3 +2750,7 @@ button.choice:active { transform: scale(0.98); }
 .hand-view.jumbo-bid .hv-action { min-height: 0; margin-top: 6px; }
 .hand-view.jumbo-bid .bid-pad { gap: 6px; }
 .hand-view.jumbo-bid .bid-pad .go { min-height: 36px; padding: 6px 14px; font-size: 15px; border-radius: 12px; }
+
+/* Jumbo on a phone: the hand-and-score card and the ••• button side by side, so the top bar stays short and the table
+   keeps its room. */
+:root[data-jumbo='on'] .app.online:not(.tv-mode) .online-meta { flex-direction: row; align-items: center; gap: 6px; }
