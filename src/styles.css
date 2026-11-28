@@ -2726,3 +2726,9 @@ button.choice:active { transform: scale(0.98); }
 .jb-name { font-weight: 800; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .jb-val { font-size: 16px; font-weight: 900; white-space: nowrap; }
 .hand-view.jumbo-bid .hv-status { margin-top: 8px; }
+/* …and the players' pictures are smaller during the game, leaving more of the table for the cards (their names
+   and bids stay big). */
+:root[data-jumbo='on'] .app.online:not(.tv-mode) .player-spot .avatar { width: 42px; height: 42px; }
+:root[data-jumbo='on'] .app.online:not(.tv-mode) .player-spot.bottom .avatar { width: 38px; height: 38px; }
+:root[data-jumbo='on'] .app.online:not(.tv-mode) .player-spot .avatar .seat-icon { font-size: 16px; }
+:root[data-jumbo='on'] .app.online:not(.tv-mode) .player-spot .bid-secs { zoom: 0.85; }
