@@ -2736,3 +2736,9 @@ button.choice:active { transform: scale(0.98); }
 .jb-unbid { grid-column: 1 / -1; justify-self: center; padding: 5px 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.38); font-size: 16px; font-weight: 800; }
 .jb-unbid b { font-size: 20px; color: #8fdcff; margin-right: 2px; }
 .jb-unbid.over { background: rgba(230, 80, 60, 0.6); }
+/* The face-down hand (before "Show my cards"): its fan leans out above its own box, so on the Jumbo bidding
+   screen it's smaller and starts lower, and the bids and books-left always draw on top of it. */
+.hand-view.jumbo-bid .jb-bids { position: relative; z-index: 2; }
+.hand-view.jumbo-bid .hv-hand .facedown-fan { height: 150px; margin-top: 18px; }
+.hand-view.jumbo-bid .hv-hand .facedown-fan .pcard { --w: 74px; margin-left: -37px; top: 26px; }
+.hand-view.jumbo-bid .hv-hand .blind-choice { gap: 10px; padding-top: 0; }
