@@ -21,7 +21,7 @@ import { RulesSheet } from './learn/Learn.jsx';
 import { useDeck } from './lib/decks.js';
 import { Avatar, ProfileEditor } from './Avatar.jsx';
 import { loadName, saveName, loadAvatar, saveAvatar, useAvatars } from './lib/profile.js';
-import { useTableLayout, isJumbo, setJumbo, fitStyle, Icon, FannedHand, BagMeter, PlayingCard, CardBack, Sheet, RulesFields, Toggle, Segmented, useToast, Confetti, StatusDot, CardText, useCountUp } from './components.jsx';
+import { useTableLayout, isJumbo, jumboActive, setJumbo, fitStyle, Icon, FannedHand, BagMeter, PlayingCard, CardBack, Sheet, RulesFields, Toggle, Segmented, useToast, Confetti, StatusDot, CardText, useCountUp } from './components.jsx';
 import { VideoTile, CallButtons, SoundNote, useTvStart, SoundPrompt, LinkNote, CallStatus } from './Video.jsx';
 import { HandRow } from './Scoreboard.jsx';
 import { history } from './lib/scoring.js';
@@ -969,7 +969,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   const dealing = useDealing(`${game.id}:${handNo}`, table.phase === 'bidding' && r?.bidsIn === 0 && Date.now() - (r?.dealtAt ?? 0) < JUST_DEALT_MS);
   // Jumbo mode, while bidding: a screen of its own. Scores, bags and everyone's bids at the top, your hand big in
   // the middle, the bid buttons at the bottom. Back to the table once the bids are in.
-  const jumboBid = isJumbo() && !tv && mySeat >= 0 && table.phase === 'bidding';
+  const jumboBid = jumboActive() && !tv && mySeat >= 0 && table.phase === 'bidding';
   const bidTimer = table.settings.bidTimer ?? 0;
   const left = useCountdown(bidTimer && table.phase === 'bidding' ? `${handNo}:${r.turn}` : null, bidTimer, r?.bidsIn === 0 ? DEAL_MS : 0);
   const hurry = left != null && left <= 5;
@@ -1015,7 +1015,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   // own pixels go to those; two overlapping rows of cards stand about 2.3 card-widths tall.
   // Measured (the space really left on this phone, after its notch and home bar); until then, an estimate.
   // Jumbo play (upright phone): a screen of its own, the players in a diamond and your hand big below (see below).
-  const jumboPlay = isJumbo() && !tv && mySeat >= 0 && layout === 'tall' && !big
+  const jumboPlay = jumboActive() && !tv && mySeat >= 0 && layout === 'tall' && !big
     // (and while the hand's score shows: it opens over this screen, no switching back to the table)
     && ['playing', 'scored', 'over'].includes(table.phase);
   const twoRows = sorted.length > 7;

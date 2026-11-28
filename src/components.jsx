@@ -564,6 +564,8 @@ export function StatusDot({ on, label }) {
 const JUMBO_KEY = 'family-games-jumbo';
 let jumbo = (() => { try { return localStorage.getItem(JUMBO_KEY) === '1'; } catch { return false; } })();
 export const isJumbo = () => jumbo;
+// Jumbo is for a phone held upright; sideways, the regular sideways table (it's made for that shape) is used.
+export const jumboActive = () => jumbo && current.layout === 'tall';
 
 function measureLayout() {
   if (typeof window === 'undefined') return { layout: 'tall', zoom: 1 };
@@ -572,9 +574,8 @@ function measureLayout() {
   const bigSideways = w >= 900 && h > 520 && w > h * 1.15;
   const bigUpright = !phoneSideways && !bigSideways && w >= 600;
   // Big screens: lay out as on a phone (sideways ~900 wide, upright ~430 wide), then scale up to fill the window.
-  // Jumbo: as on a 320-wide phone upright (or a 330-high one sideways), however big this screen is.
-  const zoom = jumbo
-    ? (phoneSideways || bigSideways ? Math.max(1, Math.min(h / 330, w / 600)) : Math.max(1, Math.min(w / 320, h / 600)))
+  // Jumbo (upright only): as on a 320-wide phone, however big this screen is.
+  const zoom = jumbo && !phoneSideways && !bigSideways ? Math.max(1, Math.min(w / 320, h / 600))
     : bigSideways ? Math.max(1, Math.min(h / 440, w / 900))
     : bigUpright ? Math.max(1, Math.min(w / 430, h / 932)) : 1;
   // (h: the window's height, so a window made taller or shorter at the same zoom still redraws to fill it)
@@ -587,6 +588,7 @@ function relayout() {
   if (next.layout === current.layout && next.zoom === current.zoom && next.h === current.h) return;
   current = next;
   document.documentElement.dataset.layout = next.layout;
+  document.documentElement.dataset.jumbo = jumboActive() ? 'on' : '';
   document.documentElement.style.setProperty('--fit-zoom', String(next.zoom));
   layoutListeners.forEach((fn) => fn());
 }
@@ -594,7 +596,7 @@ function relayout() {
 export function setJumbo(on) {
   jumbo = Boolean(on);
   try { localStorage.setItem(JUMBO_KEY, jumbo ? '1' : '0'); } catch { /* not saved */ }
-  document.documentElement.dataset.jumbo = jumbo ? 'on' : '';
+  document.documentElement.dataset.jumbo = jumboActive() ? 'on' : '';
   relayout();
 }
 if (typeof window !== 'undefined') {
@@ -602,7 +604,7 @@ if (typeof window !== 'undefined') {
   // How much the game is drawn bigger: the phone's notch and home-bar spaces are divided by it, so drawing bigger
   // doesn't make them bigger too.
   document.documentElement.style.setProperty('--fit-zoom', String(current.zoom));
-  document.documentElement.dataset.jumbo = jumbo ? 'on' : '';
+  document.documentElement.dataset.jumbo = jumboActive() ? 'on' : '';
   addEventListener('resize', relayout);
 }
 /**
