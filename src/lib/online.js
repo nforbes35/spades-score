@@ -193,7 +193,8 @@ export const papiAllowed = (table) => {
 export function playCardAsHost(table, seat, card, style, random = cryptoRandom, thrown = false) {
   let next = playCard(table, seat, card, style, thrown);
   const p = table.papi;
-  if (!p || p.done || seat !== papiSeat(table)) return next;
+  // The host can switch the mini game off before the game starts (Settings → Papi mini game).
+  if (!p || p.done || seat !== papiSeat(table) || table.settings?.papiGame === false) return next;
   const count = p.count + 1;
   next = { ...next, papi: { ...p, count } };
   // Not on the last card of a book (it would be swept away), and only while it can't decide the game.

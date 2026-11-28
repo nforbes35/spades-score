@@ -60,7 +60,7 @@ const LAST_SETTINGS_KEY = 'spades-last-settings';
 const lastSettings = () => {
   const s = read(LAST_SETTINGS_KEY);
   if (!s || !(Number(s.target) > 0) || !s.rules || typeof s.rules !== 'object') return {};
-  return { target: Number(s.target), rules: s.rules, ...(s.bidTimer ? { bidTimer: s.bidTimer } : {}) };
+  return { target: Number(s.target), rules: s.rules, ...(s.bidTimer ? { bidTimer: s.bidTimer } : {}), ...(s.papiGame === false ? { papiGame: false } : {}) };
 };
 const PAPI_ANSWER_MS = 30000;
 const PAPI_REVEAL_MS = 5500;
@@ -786,6 +786,9 @@ function Lobby({ code, table, isHost, me, people, call, icons, profile, onProfil
               {Boolean(table.settings.bidTimer) && <p className="footnote">{tr('When time runs out, the computer bids for that player.')}</p>}
               <Toggle label={tr('Blind nil allowed')} checked={table.settings.rules.blindNilAllowed !== false}
                 onChange={(v) => hostActions.settings({ rules: { ...table.settings.rules, blindNilAllowed: v } })} />
+              <Toggle label={tr('Papi mini game')} checked={table.settings.papiGame !== false}
+                onChange={(on) => hostActions.settings({ papiGame: on })} />
+              <p className="footnote">{tr('Once a game, a player named Papi picks a secret number and two players guess it, for 25 points.')}</p>
               <button type="button" className="text-btn" onClick={() => setRulesOpen(true)}><Icon name="edit" size={16} /> {tr('More scoring rules')}</button>
             </div>
           </>

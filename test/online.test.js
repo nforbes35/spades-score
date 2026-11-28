@@ -157,3 +157,17 @@ test('no Papi Flip when a team is within 25 of winning', async () => {
   t = playCardAsHost(t, 0, legalCards(t, 0)[0], null, seeded(3));
   assert.equal(t.round.papiGame, undefined);
 });
+
+test('the Papi mini game can be switched off before the game', async () => {
+  const { playCardAsHost } = await import('../src/lib/online.js');
+  let t = table4(seeded(11));
+  t = { ...t, settings: { ...t.settings, papiGame: false } };
+  t = { ...t, seats: t.seats.map((s, i) => (i === 0 ? { id: 'p', name: 'Papi' } : s)) };
+  t = { ...t, papi: { at: 1, count: 0, done: false } };
+  const first = t.round.turn;
+  for (let i = 0; i < 4; i++) t = placeBid(t, (first + i) % 4, { bid: 3 });
+  t = { ...t, round: { ...t.round, turn: 0, lead: 0, trick: [] } };
+  t = playCardAsHost(t, 0, legalCards(t, 0)[0], null, seeded(3));
+  assert.equal(t.round.papiGame, undefined);
+  assert.equal(t.round.trick.length, 1);
+});

@@ -74,6 +74,8 @@ export default {
   'Seconds to bid': 'Segundos para apostar',
   'When time runs out, the computer bids for that player.': 'Cuando se acaba el tiempo, la computadora apuesta por ese jugador.',
   'Blind nil allowed': 'Permitir nil a ciegas',
+  'Papi mini game': 'Minijuego de Papi',
+  'Once a game, a player named Papi picks a secret number and two players guess it, for 25 points.': 'Una vez por partida, un jugador llamado Papi elige un número secreto y dos jugadores lo adivinan, por 25 puntos.',
   'More scoring rules': 'Más reglas de puntaje',
   'The host picks the rules and starts the game. Playing to {target}.': 'El anfitrión elige las reglas y empieza el juego. Se juega a {target}.',
   '{n} seconds to bid.': '{n} segundos para apostar.',
