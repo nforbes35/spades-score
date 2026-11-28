@@ -22,7 +22,7 @@ import { useDeck } from '../lib/decks.js';
 import { pickBotNames } from '../lib/bots.js';
 import { Avatar, ProfileEditor } from '../Avatar.jsx';
 import { loadName, saveName, loadAvatar, saveAvatar, useAvatars } from '../lib/profile.js';
-import { Icon, Segmented, Toggle, useToast, Confetti, Sheet, useTableLayout, isJumbo, setJumbo } from '../components.jsx';
+import { Icon, Segmented, Toggle, useToast, Confetti, Sheet, useTableLayout, isJumbo, setJumbo, fitStyle } from '../components.jsx';
 import Domino from './Domino.jsx';
 import { fitBoard, END_ZOOM } from './board.js';
 import { AIM, aimPages, swipeDirection, handTileWidth } from './handmode.js';
@@ -436,8 +436,7 @@ function DominoRoom({ code, isHost = false, tv = false, name, avatar, onLeave, o
   }
 
   // A laptop, desktop or iPad: the table drawn as on a phone, scaled up to fill the window (as in Spades).
-  const deskFit = shown.phase !== 'lobby' && tableLayout.zoom > 1
-    ? { zoom: tableLayout.zoom, height: window.innerHeight / tableLayout.zoom, minHeight: 0 } : undefined;
+  const deskFit = shown.phase !== 'lobby' ? fitStyle(tableLayout.zoom) : undefined;
   return (
     <div className={`app online dominoes${shown.phase === 'lobby' ? '' : ' at-table'}`} style={deskFit}>
       {shown.phase === 'lobby'

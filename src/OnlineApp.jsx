@@ -21,7 +21,7 @@ import { RulesSheet } from './learn/Learn.jsx';
 import { useDeck } from './lib/decks.js';
 import { Avatar, ProfileEditor } from './Avatar.jsx';
 import { loadName, saveName, loadAvatar, saveAvatar, useAvatars } from './lib/profile.js';
-import { useTableLayout, isJumbo, setJumbo, Icon, FannedHand, BagMeter, PlayingCard, CardBack, Sheet, RulesFields, Toggle, Segmented, useToast, Confetti, StatusDot, CardText, useCountUp } from './components.jsx';
+import { useTableLayout, isJumbo, setJumbo, fitStyle, Icon, FannedHand, BagMeter, PlayingCard, CardBack, Sheet, RulesFields, Toggle, Segmented, useToast, Confetti, StatusDot, CardText, useCountUp } from './components.jsx';
 import { VideoTile, CallButtons, SoundNote, useTvStart, SoundPrompt, LinkNote, CallStatus } from './Video.jsx';
 import { HandRow } from './Scoreboard.jsx';
 import { history } from './lib/scoring.js';
@@ -509,8 +509,7 @@ function OnlineRoom({ code, isHost = false, tv = false, name, avatar, onLeave, o
   }
 
   // A laptop or desktop: the table drawn as on a sideways phone, scaled up to fill the window.
-  const deskFit = shown.phase !== 'lobby' && tableLayout.zoom > 1
-    ? { zoom: tableLayout.zoom, height: window.innerHeight / tableLayout.zoom, minHeight: 0 } : undefined;
+  const deskFit = shown.phase !== 'lobby' ? fitStyle(tableLayout.zoom) : undefined;
   return (
     <div className={`app online${shown.phase === 'lobby' ? '' : ' at-table'}`} style={deskFit}>
       {shown.phase === 'lobby'
