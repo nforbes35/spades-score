@@ -2754,3 +2754,12 @@ button.choice:active { transform: scale(0.98); }
 /* Jumbo on a phone: the hand-and-score card and the ••• button side by side, so the top bar stays short and the table
    keeps its room. */
 :root[data-jumbo='on'] .app.online:not(.tv-mode) .online-meta { flex-direction: row; align-items: center; gap: 6px; }
+
+/* Jumbo on an upright phone, during play: the notch and home-bar spaces kept to their real size (not drawn bigger),
+   a slimmer Play button, and the table taller with your seat lower, so nobody's picture runs into anyone's. */
+:root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .online-top { padding-top: calc(4px + env(safe-area-inset-top) / var(--fit-zoom, 1)); padding-bottom: 4px; }
+:root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .hand-dock.online-dock { padding-bottom: calc(4px + env(safe-area-inset-bottom) / var(--fit-zoom, 1)); }
+:root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .online-dock .dock-action { min-height: 0; }
+:root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .online-dock .dock-action .go { min-height: 38px; padding: 5px 14px; font-size: 16px; border-radius: 12px; }
+:root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .table-oval { top: calc(50% - 16px); height: calc(100% - 60px); }
+:root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .player-spot.bottom { bottom: 22px; }

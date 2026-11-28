@@ -587,6 +587,7 @@ function relayout() {
   if (next.layout === current.layout && next.zoom === current.zoom && next.h === current.h) return;
   current = next;
   document.documentElement.dataset.layout = next.layout;
+  document.documentElement.style.setProperty('--fit-zoom', String(next.zoom));
   layoutListeners.forEach((fn) => fn());
 }
 /** Switch Jumbo mode on or off on this device (remembered). */
@@ -598,6 +599,9 @@ export function setJumbo(on) {
 }
 if (typeof window !== 'undefined') {
   document.documentElement.dataset.layout = current.layout;
+  // How much the game is drawn bigger: the phone's notch and home-bar spaces are divided by it, so drawing bigger
+  // doesn't make them bigger too.
+  document.documentElement.style.setProperty('--fit-zoom', String(current.zoom));
   document.documentElement.dataset.jumbo = jumbo ? 'on' : '';
   addEventListener('resize', relayout);
 }
