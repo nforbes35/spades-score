@@ -637,7 +637,7 @@ function DomInvite({ code }) {
   useEffect(() => { QRCode.toDataURL(link, { margin: 1, width: 320 }).then(setQr).catch(() => setQr(null)); }, [link]);
   const share = () => {
     if (navigator.share) navigator.share({ title: tr('Dominoes'), url: link }).catch(() => {});
-    else navigator.clipboard?.writeText(link).then(() => setCopied(true)).catch(() => {});
+    else navigator.clipboard?.writeText(link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }).catch(() => {});
   };
   return (
     <div className="card dom-invite">

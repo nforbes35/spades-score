@@ -665,7 +665,7 @@ function Lobby({ code, table, isHost, me, people, call, icons, profile, onProfil
   async function share() {
     try {
       if (navigator.share) await navigator.share({ title: 'Spades', text: tr('Play spades with us! Game {code}.', { code }), url: link });
-      else { await navigator.clipboard.writeText(link); setCopied(true); }
+      else { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 2500); }
     } catch { /* closed */ }
   }
 
@@ -1908,6 +1908,21 @@ export function useTvFit(on) {
   return on ? fit : undefined;
 }
 
+/**
+ * Copy a link; where this browser won't allow copying, open the Share menu instead, or show the link to copy by hand.
+ * Every tap tries again.
+ */
+async function copyLink(link, onCopied) {
+  try {
+    if (!navigator.clipboard) throw new Error('no clipboard');
+    await navigator.clipboard.writeText(link);
+    onCopied();
+  } catch {
+    if (navigator.share) { navigator.share({ url: link }).catch(() => {}); return; }
+    prompt(tr('Copy this link:'), link);
+  }
+}
+
 /** How to put the game on a TV: the address and code to type, or a link/QR for a laptop or iPad. */
 export function TvInviteCard({ code, as = 'otv', what = 'cards' }) {
   const [qr, setQr] = useState(null);
@@ -1923,7 +1938,7 @@ export function TvInviteCard({ code, as = 'otv', what = 'cards' }) {
       </ol>
       <div className="row tv-invite-row">
         {qr && <img className="qr small" src={qr} alt={tr('QR code to open the TV view')} />}
-        <button type="button" className="soft" onClick={() => navigator.clipboard?.writeText(tvLink(code, as)).then(() => setCopied(true)).catch(() => {})}>
+        <button type="button" className="soft" onClick={() => copyLink(tvLink(code, as), () => { setCopied(true); setTimeout(() => setCopied(false), 2500); })}>
           <Icon name="share" size={16} /> {copied ? tr('TV link copied') : tr('Copy TV link')}
         </button>
       </div>

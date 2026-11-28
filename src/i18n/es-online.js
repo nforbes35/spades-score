@@ -299,6 +299,7 @@ export default {
   'Turn sound on': 'Encender sonido',
   'Full screen': 'Pantalla completa',
   'Close the TV view?': '¿Cerrar la vista de TV?',
+  'Copy this link:': 'Copia este enlace:',
   'iPhone and iPad can’t make a web page full screen. To fill the whole screen: tap Share, then Add to Home Screen, and open Family Games from that icon.': 'El iPhone y el iPad no pueden poner una página web en pantalla completa. Para llenar toda la pantalla: toca Compartir, luego Agregar a inicio, y abre Family Games desde ese icono.',
   'This is already as big as it gets on this device. If you’re showing it on a TV with Screen Mirroring, turn the phone sideways to fill more of the TV.': 'Esto ya es lo más grande posible en este dispositivo. Si lo muestras en una TV con Duplicar pantalla, pon el teléfono de lado para llenar más la TV.',
   'This browser won’t go full screen. Try its own full screen option (often in its menu, or the F11 key on a computer).': 'Este navegador no quiere ponerse en pantalla completa. Prueba su propia opción de pantalla completa (suele estar en su menú, o la tecla F11 en una computadora).',
