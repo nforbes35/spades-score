@@ -2026,7 +2026,9 @@ button.choice:active { transform: scale(0.98); }
   100% { left: var(--tx); top: var(--ty); width: 12px; height: 12px; border-radius: 50%; border-color: #fff; background: #fff; box-shadow: 0 0 12px #fff; opacity: 0; }
 }
 /* the count pops as the new number arrives */
-.sc-books.bump { display: inline-block; animation: book-pop 0.45s cubic-bezier(.2, 1.6, .4, 1); }
+/* Always the same kind of box, so the number doesn't hop up and back down when its pop ends. */
+.sc-books { display: inline-block; }
+.sc-books.bump { animation: book-pop 0.45s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes book-pop { 0% { scale: 1.9; color: #fff; text-shadow: 0 0 10px #fff; } 100% { scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .book-fly { display: none; } .sc-books.bump { animation: none; } }
 
