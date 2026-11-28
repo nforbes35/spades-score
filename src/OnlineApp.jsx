@@ -1321,19 +1321,6 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
       {call.joined && !tv && mySeat < 0 && (
         <div className="online-call watching"><CallButtons call={call} size={18} /><SoundNote call={call} /></div>
       )}
-      {callOpen && call.joined && (
-        <Sheet title={tr('Video chat')} short onClose={() => setCallOpen(false)} closeLabel={tr('Done')}>
-          <div className="call-sheet">
-            <CallButtons call={{ ...call, leave: () => { setCallOpen(false); call.leave(); } }} size={22} />
-            <div className="card group call-options">
-              <Toggle label={tr('Video chat only')} checked={videoOnly}
-                onChange={(on) => setTableMode(on ? 'video' : 'full')} />
-            </div>
-            <SoundNote call={call} />
-            <CallStatus call={call} />
-          </div>
-        </Sheet>
-      )}
 
       {/* This player's hand and controls */}
       {mySeat >= 0 && (
@@ -1350,6 +1337,20 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
       )}
       </>)}
 
+      {/* Video chat settings: opened from the table, hand view and the Jumbo screens alike */}
+      {callOpen && call.joined && (
+        <Sheet title={tr('Video chat')} short onClose={() => setCallOpen(false)} closeLabel={tr('Done')}>
+          <div className="call-sheet">
+            <CallButtons call={{ ...call, leave: () => { setCallOpen(false); call.leave(); } }} size={22} />
+            <div className="card group call-options">
+              <Toggle label={tr('Video chat only')} checked={videoOnly}
+                onChange={(on) => setTableMode(on ? 'video' : 'full')} />
+            </div>
+            <SoundNote call={call} />
+            <CallStatus call={call} />
+          </div>
+        </Sheet>
+      )}
       {rulesOpen && <RulesSheet gameId="spades" onClose={() => setRulesOpen(false)} />}
       {trackerOpen && table.settings.cardTracker && (
         <Sheet title={tr('Cards played and cards left')} short onClose={() => setTrackerOpen(false)} closeLabel={tr('Done')}>
