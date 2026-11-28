@@ -63,6 +63,7 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
 body.sheet-open { overflow: hidden; }
+html:has(body.tv-screen), body.tv-screen { background: #000; overflow: hidden; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: default; }
@@ -1242,7 +1243,8 @@ button.choice:active { transform: scale(0.98); }
 .tv-mode .table-logo { zoom: 1.4; }
 .tv-mode .deal-layer .pcard { --w: 60px; }
 .tv-mode .result-card { zoom: 1.35; }
-.tv-mode .tv-corner { position: fixed; z-index: 60; right: 14px; bottom: 12px; font-size: 18px; opacity: 0.5; }
+/* Top right, under the scores bar: the bottom of the screen is what some TVs cut off. */
+.tv-mode .tv-corner { position: fixed; z-index: 60; right: calc(14px + var(--tv-gap-x, 0px)); top: calc(58px + var(--tv-gap-y, 0px)); bottom: auto; font-size: 18px; opacity: 0.5; }
 .tv-mode .tv-corner:hover { opacity: 1; }
 .tv-mode .tv-corner .tv-big { width: auto; border-radius: 999px; padding: 0 14px; display: inline-flex; gap: 6px; font-weight: 800; font-size: 15px; }
 .tv-mode .tv-corner .tv-big.on { background: var(--btn, #2f9e62); color: var(--btn-ink, #fff); }

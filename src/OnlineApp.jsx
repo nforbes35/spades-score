@@ -1892,18 +1892,53 @@ function DealAnimation({ dealer, posOf }) {
 
 const tvLink = (code, as = 'otv') => joinLink(code, { as });
 
+// Some TVs and TV browsers (TV Bro on Google TV) cut off the screen's edges, or report a taller screen than they
+// show. The TV can shrink the picture a step at a time to fit (the ⤢ button), remembered on that TV.
+const TV_SIZE_KEY = 'spades-tv-size';
+const TV_SIZES = [100, 96, 92, 88, 84];
+export const tvSize = () => { const n = Number(read(TV_SIZE_KEY)); return TV_SIZES.includes(n) ? n : 100; };
+export function nextTvSize() {
+  const next = TV_SIZES[(TV_SIZES.indexOf(tvSize()) + 1) % TV_SIZES.length];
+  write(TV_SIZE_KEY, next);
+  dispatchEvent(new Event('tv-size'));
+  return next;
+}
+
 /** The TV draws the phone layout's sizes scaled up to fill the screen (laid out for a 720-high screen). */
 export function useTvFit(on) {
   const measure = () => {
-    const zoom = Math.max(1, window.innerHeight / 720);
-    return { zoom, height: window.innerHeight / zoom, minHeight: 0 };
+    // The smallest of the browser's answers: the visible area, not the one behind its toolbars.
+    const H = Math.min(window.innerHeight, window.visualViewport?.height ?? Infinity, document.documentElement.clientHeight || Infinity);
+    const W = Math.min(window.innerWidth, window.visualViewport?.width ?? Infinity, document.documentElement.clientWidth || Infinity);
+    const k = tvSize() / 100;
+    const zoom = Math.max(0.5, (H * k) / 720);
+    return {
+      zoom,
+      height: (H * k) / zoom, width: (W * k) / zoom, minHeight: 0,
+      marginTop: (H * (1 - k)) / 2 / zoom, marginLeft: (W * (1 - k)) / 2 / zoom,
+      // The TV's buttons (fixed to the screen) move in with the picture.
+      '--tv-gap-y': `${(H * (1 - k)) / 2 / zoom}px`, '--tv-gap-x': `${(W * (1 - k)) / 2 / zoom}px`,
+    };
   };
   const [fit, setFit] = useState(measure);
   useEffect(() => {
     if (!on) return undefined;
     const resize = () => setFit(measure());
+    resize();
+    // Around the shrunk picture: black, like the TV's own border.
+    document.body.classList.add('tv-screen');
+    // TV browsers settle their toolbars a moment after loading, sometimes without telling: check again then.
+    const later = [setTimeout(resize, 800), setTimeout(resize, 2500)];
     addEventListener('resize', resize);
-    return () => removeEventListener('resize', resize);
+    addEventListener('tv-size', resize);
+    window.visualViewport?.addEventListener('resize', resize);
+    return () => {
+      later.forEach(clearTimeout);
+      document.body.classList.remove('tv-screen');
+      removeEventListener('resize', resize);
+      removeEventListener('tv-size', resize);
+      window.visualViewport?.removeEventListener('resize', resize);
+    };
   }, [on]);
   return on ? fit : undefined;
 }
@@ -1972,6 +2007,16 @@ function TvLobby({ code, table, icons, onPlayHere }) {
 }
 
 /** Small controls in the corner, and a note until a key press lets the TV play sound. */
+/** Shrinks the TV picture a step at a time, for TVs that cut the edges off. */
+function TvSizeButton() {
+  const [size, setSize] = useState(tvSize);
+  return (
+    <button type="button" className="tv-big" onClick={() => setSize(nextTvSize())} aria-label={tr('Screen size: shrink it if the edges are cut off')}>
+      ⤢ {size}%
+    </button>
+  );
+}
+
 export function TvControls({ call, onLeave, view, onView, grid, onGrid }) {
   const needsPress = useTvStart(call);
   // The TV's views: the table, the table with big videos round it, or just the videos (tap again: the table)
@@ -1997,6 +2042,7 @@ export function TvControls({ call, onLeave, view, onView, grid, onGrid }) {
         <button type="button" onClick={call.toggleSpeaker} aria-label={call.speakerOn ? tr('Turn sound off') : tr('Turn sound on')}>
           <Icon name={call.speakerOn ? 'speaker' : 'speakerOff'} size={18} />
         </button>
+        <TvSizeButton />
         <button type="button" onClick={toggleFullscreen} aria-label={tr('Full screen')}>
           <Icon name="expand" size={18} />
         </button>
