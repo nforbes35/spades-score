@@ -171,3 +171,13 @@ test('the Papi mini game can be switched off before the game', async () => {
   assert.equal(t.round.papiGame, undefined);
   assert.equal(t.round.trick.length, 1);
 });
+
+test('card tracker: played cards are the finished books plus the table, not a face-down Papi card', async () => {
+  const { playedCards } = await import('../src/lib/online.js');
+  const round = {
+    tricks: [{ winner: 0, cards: [{ seat: 0, card: 'AS' }, { seat: 1, card: '2S' }, { seat: 2, card: '3S' }, { seat: 3, card: '4S' }] }],
+    trick: [{ seat: 0, card: 'KH' }, { seat: 1, card: 'QH', style: 'papi-wait' }],
+  };
+  assert.deepEqual(playedCards(round), ['AS', '2S', '3S', '4S', 'KH']);
+  assert.deepEqual(playedCards(null), []);
+});

@@ -258,3 +258,14 @@ export function publicTable(table) {
   }
   return { ...table, round: { ...table.round, hands: undefined, counts, papiGame } };
 }
+
+/**
+ * Cards already played this hand (finished books and the one on the table), for the card tracker. A Papi Flip
+ * card still face down doesn't count yet.
+ */
+export function playedCards(round) {
+  if (!round) return [];
+  const done = (round.tricks ?? []).flatMap((t) => t.cards.map((c) => c.card));
+  const now = (round.trick ?? []).filter((c) => c.style !== 'papi-wait').map((c) => c.card);
+  return [...done, ...now];
+}

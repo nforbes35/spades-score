@@ -6,8 +6,8 @@ import { useTurnAlerts, sendTurnAlert, alertPermission } from './lib/push.js';
 import { saveGame, savedSummary } from './lib/saved.js';
 import { standings, winner, signed, scoreTeam, isNil, nilLabel, STANDARD_RULES } from './lib/scoring.js';
 import { SEATS, teamOf, seatEntry } from './lib/table.js';
-import { sortHand, cardLabel } from './lib/cards.js';
-import { newTable, startGame, deal, placeBid, playCard, playCardAsHost, papiPick, papiGuess, papiFinish, legalCards, backToLobby, publicTable, currentHand, ONLINE_RULES, PAPI_POINTS } from './lib/online.js';
+import { sortHand, cardLabel, SUITS, RANKS, suitName } from './lib/cards.js';
+import { newTable, startGame, deal, placeBid, playCard, playCardAsHost, papiPick, papiGuess, papiFinish, legalCards, backToLobby, publicTable, currentHand, ONLINE_RULES, PAPI_POINTS, playedCards } from './lib/online.js';
 import { botBid, botPlay, pickBotNames } from './lib/bots.js';
 import { useRoom, joinLink } from './lib/room.js';
 import { useDevice, rememberTvScreen } from './lib/device.js';
@@ -60,7 +60,7 @@ const LAST_SETTINGS_KEY = 'spades-last-settings';
 const lastSettings = () => {
   const s = read(LAST_SETTINGS_KEY);
   if (!s || !(Number(s.target) > 0) || !s.rules || typeof s.rules !== 'object') return {};
-  return { target: Number(s.target), rules: s.rules, ...(s.bidTimer ? { bidTimer: s.bidTimer } : {}), ...(s.papiGame === false ? { papiGame: false } : {}) };
+  return { target: Number(s.target), rules: s.rules, ...(s.bidTimer ? { bidTimer: s.bidTimer } : {}), ...(s.papiGame === false ? { papiGame: false } : {}), ...(s.cardTracker ? { cardTracker: true } : {}) };
 };
 const PAPI_ANSWER_MS = 30000;
 const PAPI_REVEAL_MS = 5500;
@@ -789,6 +789,9 @@ function Lobby({ code, table, isHost, me, people, call, icons, profile, onProfil
               <Toggle label={tr('Papi mini game')} checked={table.settings.papiGame !== false}
                 onChange={(on) => hostActions.settings({ papiGame: on })} />
               <p className="footnote">{tr('Once a game, a player named Papi picks a secret number and two players guess it, for {n} points.', { n: PAPI_POINTS })}</p>
+              <Toggle label={tr('Card tracker')} checked={Boolean(table.settings.cardTracker)}
+                onChange={(on) => hostActions.settings({ cardTracker: on })} />
+              <p className="footnote">{tr('Everyone gets a button to see which cards have been played and which are still out.')}</p>
               <button type="button" className="text-btn" onClick={() => setRulesOpen(true)}><Icon name="edit" size={16} /> {tr('More scoring rules')}</button>
             </div>
           </>
@@ -842,6 +845,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   const posOf = (s) => AREAS[(s - base + 4) % 4];
   const myTurn = mySeat >= 0 && r?.turn === mySeat && ['bidding', 'playing'].includes(table.phase) && !r?.papiGame;
   const [selected, setSelected] = useState(null);
+  const [trackerOpen, setTrackerOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [peeked, setPeeked] = useState(null); // hand number whose cards I've looked at
   const [blindAsk, setBlindAsk] = useState(false); // confirming a blind nil bid
@@ -1034,7 +1038,8 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
       {handView ? (
         <HandView reactions={reactions} onReact={canReact ? () => setReactTo(mySeat) : null} mySeat={mySeat} table={table} st={st} myTurn={myTurn} left={left} hurry={hurry} call={call}
           handArea={<>{handArea}{layout !== 'wide' && bluff}</>} actionArea={actionArea} onTable={() => setHandView(false)} onMore={() => setCallOpen(true)}
-          onJoinCall={() => setJoinOpen(true)} entry={seatEntry(hand, mySeat)} />
+          onJoinCall={() => setJoinOpen(true)} entry={seatEntry(hand, mySeat)}
+          onTracker={table.settings.cardTracker && table.phase === 'playing' ? () => setTrackerOpen(true) : null} />
       ) : <>
       <header className="online-top">
         <div className="online-scores">
@@ -1058,8 +1063,13 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
           <span>{tr('Hand {n} · to {target}', { n: handNo, target: game.target })}</span>
           {unbid != null && (
             <span className={`unbid-chip${unbid < 0 ? ' over' : ''}`} title={tr('Books nobody has bid on yet')}>
-              {unbid >= 0 ? tr('{n} books unbid', { n: unbid }) : tr('Overbid by {n}', { n: -unbid })}
+              {unbid === 1 ? tr('1 book unbid') : unbid >= 0 ? tr('{n} books unbid', { n: unbid }) : tr('Overbid by {n}', { n: -unbid })}
             </span>
+          )}
+          {table.settings.cardTracker && !tv && table.phase === 'playing' && (
+            <button type="button" className="tracker-btn" onClick={() => setTrackerOpen(true)} aria-label={tr('Cards played and cards left')}>
+              🃏 {tr('Cards')}
+            </button>
           )}
           {!tv && (
             <TableMenu items={[
@@ -1233,6 +1243,11 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
       </>}
 
       {rulesOpen && <RulesSheet gameId="spades" onClose={() => setRulesOpen(false)} />}
+      {trackerOpen && table.settings.cardTracker && (
+        <Sheet title={tr('Cards played and cards left')} short onClose={() => setTrackerOpen(false)} closeLabel={tr('Done')}>
+          <CardTracker played={playedCards(r)} mine={cards ?? []} />
+        </Sheet>
+      )}
       {decksOpen && <DeckPicker onClose={() => setDecksOpen(false)} />}
       {blindAsk && myTurn && table.phase === 'bidding' && (
         <Sheet title={tr('Are you sure?')} short onClose={() => setBlindAsk(false)} closeLabel={tr('Cancel')}>
@@ -1458,7 +1473,7 @@ const PLAY_STYLE_CHOICES = [
  * Hand view: only your cards, big, as if holding them, for when the table's on the TV. Swipe a card up to
  * throw it on the table. Bidding, the turn, the score and video chat are at hand; one tap goes back.
  */
-function HandView({ reactions, onReact, mySeat, table, st, myTurn, left, hurry, call, handArea, actionArea, onTable, onMore, onJoinCall, entry }) {
+function HandView({ reactions, onReact, mySeat, table, st, myTurn, left, hurry, call, handArea, actionArea, onTable, onMore, onJoinCall, entry, onTracker }) {
   const game = table.game;
   const status = myTurn ? (table.phase === 'bidding' ? tr('Your bid') : tr('Your turn')) : turnText(table);
   const mine = table.phase === 'bidding' ? null : `${entry.books}/${isNil(entry.call) ? tr(nilLabel(entry.call)) : entry.bid}`;
@@ -1470,6 +1485,7 @@ function HandView({ reactions, onReact, mySeat, table, st, myTurn, left, hurry, 
           {[0, 1].map((t) => <span key={t} className={`hv-score t${t}`}>{st[t].score}</span>)}
         </div>
         <div className="row hv-call">
+          {onTracker && <button type="button" className="icon-btn round small" aria-label={tr('Cards played and cards left')} onClick={onTracker}>🃏</button>}
           {onReact && <button type="button" className="icon-btn round small hv-react" aria-label={tr('Emojis and gifts')} onClick={onReact}>😊</button>}
           {call.joined ? <MyCallButtons call={call} onMore={onMore} /> : (
             <button type="button" className="icon-btn round small" aria-label={tr('Video chat')} onClick={onJoinCall}><Icon name="video" size={18} /></button>
@@ -1707,6 +1723,35 @@ function BigVideos({ onTap, table, posOf, mySeat, me, call, icons, videoOf, peer
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/**
+ * The card tracker: every card by suit, highest first. Played cards are greyed out, the ones still out keep their
+ * colour, and your own cards are outlined.
+ */
+function CardTracker({ played, mine }) {
+  const gone = new Set(played);
+  const order = ['S', 'H', 'C', 'D'].map((id) => SUITS.find((s) => s.id === id));
+  const ranks = [...RANKS].reverse();
+  return (
+    <div className="tracker">
+      {order.map((suit) => {
+        const left = ranks.filter((r) => !gone.has(r + suit.id)).length;
+        return (
+          <div key={suit.id} className="tracker-suit">
+            <div className="tracker-head"><span className={suit.red ? 'red' : ''}>{suit.sym}</span> {suitName(suit)} <span className="tracker-left">{tr('{n} left', { n: left })}</span></div>
+            <div className="tracker-row">
+              {ranks.map((r) => {
+                const c = r + suit.id;
+                return <span key={c} className={`tracker-card${suit.red ? ' red' : ''}${gone.has(c) ? ' gone' : ''}${mine.includes(c) ? ' mine' : ''}`}>{r}</span>;
+              })}
+            </div>
+          </div>
+        );
+      })}
+      <p className="footnote">{tr('Grey: already played. Outlined: in your hand.')}</p>
     </div>
   );
 }

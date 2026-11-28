@@ -2679,3 +2679,15 @@ button.choice:active { transform: scale(0.98); }
 .call-status-row { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 15px; }
 .cs-name { font-weight: 700; }
 .cs-state { opacity: 0.9; }
+
+/* Card tracker (host setting): the button in the top bar, and every card by suit, played ones greyed */
+.tracker-btn { border: 0; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.2); color: inherit; font: inherit; font-weight: 800; cursor: pointer; }
+.tracker { display: flex; flex-direction: column; gap: 12px; }
+.tracker-head { font-weight: 800; font-size: 15px; display: flex; align-items: baseline; gap: 6px; }
+.tracker-head .red { color: #c62828; }
+.tracker-left { margin-left: auto; font-size: 13px; font-weight: 700; opacity: 0.7; }
+.tracker-row { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 3px; margin-top: 4px; }
+.tracker-card { display: grid; place-items: center; height: 32px; border-radius: 5px; background: #fff; color: #1a1a1a; border: 1px solid rgba(0, 0, 0, 0.2); font-weight: 800; font-size: 13px; letter-spacing: -0.5px; transition: opacity 0.2s; }
+.tracker-card.red { color: #c62828; }
+.tracker-card.gone { background: #ddd; color: #999; border-color: transparent; opacity: 0.45; text-decoration: line-through; }
+.tracker-card.mine { box-shadow: 0 0 0 2px #e0a800; }
