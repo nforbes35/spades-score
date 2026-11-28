@@ -2026,7 +2026,18 @@ button.choice:active { transform: scale(0.98); }
 .player-spot.turn .avatar { box-shadow: 0 0 0 3px var(--team), 0 0 0 5px rgba(0, 0, 0, 0.5), 0 0 30px var(--turn-glow); }
 .player-spot.turn .avatar::before { background: conic-gradient(from 0deg, var(--turn), transparent 30%, var(--turn) 50%, transparent 80%, var(--turn)); }
 .player-spot.turn .nameplate { border-color: var(--turn); }
-.bid-clock circle { stroke: var(--turn); filter: drop-shadow(0 0 4px var(--turn-glow)); }
+.bid-clock circle { stroke: var(--bid-blue); filter: drop-shadow(0 0 4px rgba(94, 200, 255, 0.75)); }
+/* The bid timer: light blue, red for the last 5 seconds. Around the picture (table view) or the video square. */
+:root { --bid-blue: #5ec8ff; }
+.bid-secs, .big-secs { background: var(--bid-blue); color: #04263a; }
+.bid-bar {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit; padding: 5px;
+  background: conic-gradient(from 0deg, var(--bid-c, var(--bid-blue)) var(--p), transparent 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter: drop-shadow(0 0 4px rgba(94, 200, 255, 0.75));
+}
+.bid-bar.hurry { --bid-c: #ff4d4d; filter: drop-shadow(0 0 5px rgba(255, 77, 77, 0.8)); }
 .big-tile.turn { box-shadow: 0 0 0 4px var(--turn), 0 0 26px var(--turn-glow); }
 /* the trick's winner (while the finished trick shows; they also lead next, so gold wins over green) */
 .player-spot.won .avatar { transform: scale(1.06); box-shadow: 0 0 0 3px var(--team), 0 0 0 5px rgba(0, 0, 0, 0.5), 0 0 0 9px var(--gold), 0 0 32px rgba(245, 184, 46, 0.85); }

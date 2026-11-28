@@ -340,11 +340,11 @@ function OnlineRoom({ code, isHost = false, tv = false, name, avatar, onLeave, o
     if (autoSeat(tableRef.current, s)) return undefined;
     const timer = setTimeout(() => {
       const before = tableRef.current;
-      act((x) => (x.phase === 'bidding' && `${x.game.hands.length}:${x.round.turn}` === bidTurn ? placeBid(x, s, botBid(x.round.hands[s])) : x));
+      act((x) => (x.phase === 'bidding' && `${x.game.hands.length}:${x.round.turn}` === bidTurn ? placeBid(x, s, { bid: 1 }) : x)); // out of time: an automatic bid of 1
       if (tableRef.current !== before) {
         const who = tableRef.current.seats[s];
-        if (who?.id === me.id) toast.show(tr('Time’s up: the computer bid for you.'));
-        else if (who) room.send({ type: 'o-error', text: 'Time’s up: the computer bid for you.' }, who.id); // English: the player's device translates it
+        if (who?.id === me.id) toast.show(tr('Time’s up: you bid 1.'));
+        else if (who) room.send({ type: 'o-error', text: 'Time’s up: you bid 1.' }, who.id); // English: the player's device translates it
       }
     }, bidTimer * 1000 + BID_GRACE_MS + (tableRef.current.round.bidsIn === 0 ? DEAL_MS : 0));
     return () => clearTimeout(timer);
@@ -783,7 +783,7 @@ function Lobby({ code, table, isHost, me, people, call, icons, profile, onProfil
                     onChange={(bidTimer) => hostActions.settings({ bidTimer })} />
                 </div>
               )}
-              {Boolean(table.settings.bidTimer) && <p className="footnote">{tr('When time runs out, the computer bids for that player.')}</p>}
+              {Boolean(table.settings.bidTimer) && <p className="footnote">{tr('When time runs out, that player bids 1.')}</p>}
               <Toggle label={tr('Blind nil allowed')} checked={table.settings.rules.blindNilAllowed !== false}
                 onChange={(v) => hostActions.settings({ rules: { ...table.settings.rules, blindNilAllowed: v } })} />
               <Toggle label={tr('Papi mini game')} checked={table.settings.papiGame !== false}
@@ -1181,7 +1181,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
 
         {big && (
           <BigVideos onTap={tapSeat} table={table} posOf={posOf} mySeat={mySeat} me={me} call={call} icons={icons}
-            videoOf={videoOf} peerOf={peerOf} left={left} hurry={hurry} scoreText={scoreText} tv={tv} teases={teases} fill={videoOnly} shape={tv ? tvGrid : null}
+            videoOf={videoOf} peerOf={peerOf} left={left} hurry={hurry} total={bidTimer} scoreText={scoreText} tv={tv} teases={teases} fill={videoOnly} shape={tv ? tvGrid : null}
             played={videoOnly ? Object.fromEntries(trickCards.map((t) => [t.seat, t.card])) : null}
             wonBy={showingLast ? r.lastTrick.winner : null}
             onMore={() => setCallOpen(true)} />
@@ -1654,7 +1654,7 @@ function SpadeTease({ level }) {
 const CORNER = { bottom: 'bl', left: 'tl', top: 'tr', right: 'br' };
 
 /** Big video tiles in the table's corners (or a player's icon, big, when their camera is off). */
-function BigVideos({ onTap, table, posOf, mySeat, me, call, icons, videoOf, peerOf, left, hurry, scoreText, tv, onMore, teases = {}, fill = false, shape = null, played = null, wonBy = null }) {
+function BigVideos({ onTap, table, posOf, mySeat, me, call, icons, videoOf, peerOf, left, hurry, total = 0, scoreText, tv, onMore, teases = {}, fill = false, shape = null, played = null, wonBy = null }) {
   const r = table.round;
   const box = useRef(null);
   const [layout, setLayout] = useState(null);
@@ -1720,6 +1720,10 @@ function BigVideos({ onTap, table, posOf, mySeat, me, call, icons, videoOf, peer
               <span className="big-score">{scoreText(s)}</span>
             </div>
             {turn && left != null && <span className={`big-secs${hurry ? ' hurry' : ''}`}>{left}</span>}
+            {/* The bid timer, running around the edge of the video square */}
+            {turn && left != null && total > 0 && (
+              <span className={`bid-bar${hurry ? ' hurry' : ''}`} aria-hidden="true" style={{ '--p': `${Math.max(0, Math.min(1, left / total)) * 360}deg` }} />
+            )}
             {/* your own mic, camera and ••• ride on your tile */}
             {mine && call.joined && <div className="big-mine" onClick={(e) => e.stopPropagation()}><MyCallButtons call={call} onMore={onMore} /></div>}
           </div>

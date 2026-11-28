@@ -73,6 +73,7 @@ export default {
   'Bid timer': 'Tiempo para apostar',
   'Seconds to bid': 'Segundos para apostar',
   'When time runs out, the computer bids for that player.': 'Cuando se acaba el tiempo, la computadora apuesta por ese jugador.',
+  'When time runs out, that player bids 1.': 'Cuando se acaba el tiempo, ese jugador apuesta 1.',
   'Blind nil allowed': 'Permitir nil a ciegas',
   'Papi mini game': 'Minijuego de Papi',
   'Once a game, a player named Papi picks a secret number and two players guess it, for {n} points.': 'Una vez por partida, un jugador llamado Papi elige un número secreto y dos jugadores lo adivinan, por {n} puntos.',
@@ -279,6 +280,7 @@ export default {
 
   // Companion TV
   'Time’s up: the computer bid for you.': 'Se acabó el tiempo: la computadora apostó por ti.',
+  'Time’s up: you bid 1.': 'Se acabó el tiempo: apostaste 1.',
   'Show the table big on a TV, with everyone’s video and sound. Your phone keeps your {what}, camera and mic.': 'Muestra la mesa en grande en una TV, con el video y sonido de todos. Tu teléfono se queda con tus {what}, cámara y micrófono.',
   cards: 'cartas',
   tiles: 'fichas',
