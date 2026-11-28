@@ -305,7 +305,9 @@ export function FannedHand({ cards, selected, onSelect, disabled, dim = [], deal
   // The biggest card that still shows every card's corner (each needs ~30% of a card's width uncovered),
   // leaving room at the edges for the fan's tilt.
   const cardW = big ? Math.round(Math.min(170, bigMaxW, maxW, Math.max(64, (fanW - 64 - (n - 1) * 4) / (1 + (n - 1) * 0.3))))
-    : short ? 58 : Math.round(Math.min(88, Math.max(62, fanW / 4.8)));
+    // Sideways: bigger cards than the strip's height allows; their bottoms run off the screen's edge (as if held in
+    // the hand), the corners with the number and suit stay in view, and the table above keeps its room.
+    : short ? Math.round(Math.min(84, Math.max(58, fanW / 6))) : Math.round(Math.min(88, Math.max(62, fanW / 4.8)));
   const cardH = Math.round(cardW * 1.4);
   // How far up to drag a card to play it: most of a small card's height, but never a long drag (big cards in
   // the hand view, a zoomed computer screen).
@@ -420,7 +422,7 @@ export function FannedHand({ cards, selected, onSelect, disabled, dim = [], deal
   const pastLine = touch?.swiping && -touch.dy > playDist;
   return (
     <div ref={box} key={dealKey} className={`fan${dealAnim ? ' dealing' : ''}${handles ? ' swipeable' : ''}${waiting ? ' waiting' : ''}`}
-      style={{ height: cardH + FAN_DROP + 26 }}
+      style={{ height: (short && !big ? Math.round(58 * 1.4) : cardH) + FAN_DROP + 26 }}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={cancel}
       onContextMenu={(e) => {
         // Right-click (or a two-finger click) on a card: the ways to play it.

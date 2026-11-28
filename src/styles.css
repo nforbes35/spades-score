@@ -1877,14 +1877,14 @@ button.choice:active { transform: scale(0.98); }
 .big-videos.grid-2x2 .big-tile:is(.tl, .tr) .big-secs { right: auto; left: 6px; }
 /* Sideways and on computers: a short upright slider just past your last card (full strength at the top) */
 .fan-aside { position: absolute; top: 46%; translate: 0 -50%; z-index: 120; touch-action: none; }
-/* Playing (no bid pad): the cards stay centred across the whole width, and the Play button that appears
-   after tapping a card floats in the space to their left instead of pushing them over */
+/* Playing (no bid pad): the cards stay centred across the whole width (big, running off the bottom edge), and the
+   Play button that appears after tapping a card floats just above them on the right, over the table's empty corner */
 :root[data-layout='wide'] .hand-dock.online-dock:not(:has(.dock-action .bid-pad)) { grid-template-columns: minmax(0, 1fr); }
 :root[data-layout='wide'] .online-dock:not(:has(.dock-action .bid-pad)) .dock-action:not(:empty) {
   position: absolute; grid-column: 1 / -1; grid-row: 1 / -1; /* (measured from the whole dock, not a grid cell) */
-  left: calc(10px + env(safe-area-inset-left)); top: 50%; translate: 0 -50%; width: 132px; z-index: 130;
+  left: auto; right: calc(12px + env(safe-area-inset-right)); top: auto; bottom: calc(100% + 2px); width: 140px; z-index: 130;
 }
-:root[data-layout='wide'] .online-dock:not(:has(.dock-action .bid-pad)) .dock-action .primary.big { min-height: 48px; padding: 0 12px; }
+:root[data-layout='wide'] .online-dock:not(:has(.dock-action .bid-pad)) .dock-action .primary.big { min-height: 36px; height: 36px; padding: 0 12px; font-size: 16px; }
 :root[data-layout='wide'] .spade-bluff { flex-direction: column-reverse; width: 30px; gap: 4px; align-self: center; margin: 0; }
 :root[data-layout='wide'] .spade-bluff input { flex: none; width: 26px; height: 78px; writing-mode: vertical-lr; direction: rtl; }
 :root[data-layout='wide'] .spade-bluff .sb-max { font-size: 18px; }
