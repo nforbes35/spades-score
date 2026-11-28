@@ -2763,3 +2763,13 @@ button.choice:active { transform: scale(0.98); }
 :root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .online-dock .dock-action .go { min-height: 38px; padding: 5px 14px; font-size: 16px; border-radius: 12px; }
 :root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .table-oval { top: calc(50% - 16px); height: calc(100% - 60px); }
 :root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .player-spot.bottom { bottom: 22px; }
+
+/* Jumbo, upright phone, playing: the table leaves exactly the height of your cards' strip (measured, --dock-h), the
+   Play button's spot is always kept (so the table doesn't jump when you pick a card), and your own seat is stacked like
+   the others: picture in the middle, your name and books under it. */
+:root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .felt { margin-bottom: var(--dock-h, calc(262px + env(safe-area-inset-bottom))); }
+:root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .online-dock .dock-action { min-height: 40px; }
+:root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .player-spot.bottom { flex-direction: column; gap: 2px; bottom: 6px; }
+:root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .hand-dock.online-dock { padding-top: 0; }
+:root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .online-dock .dock-head { margin-bottom: 0; }
+:root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .player-spot.top { flex-direction: column; gap: 2px; top: 6px; }

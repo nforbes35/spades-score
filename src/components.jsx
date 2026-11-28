@@ -606,40 +606,15 @@ if (typeof window !== 'undefined') {
   addEventListener('resize', relayout);
 }
 /**
- * Safari (iPhone, iPad, Mac) applies CSS `zoom` twice to sizes that come from CSS variables, and the cards' sizes
- * do (--w): zoomed, they came out far too big (Jumbo mode on an iPhone: the hand covered the bid buttons). Checked
- * once, by drawing the same width both ways inside a zoomed box. Where it happens, the screen is scaled up with a
- * transform instead, which every browser draws the same.
+ * The style that draws the game `zoom` times bigger and fills the screen (big screens, Jumbo mode). A plain scale of
+ * the whole picture, laid out at the screen's size divided by `zoom`. Not CSS `zoom`: browsers disagree about it
+ * (Safari on iPhone zoomed the cards twice in one version, and in another left the screen-height units unzoomed,
+ * so the game came out short), while a scale looks the same everywhere. `scale` rather than `transform`, so the
+ * page's slide-in animation (a transform) doesn't undo it.
  */
-let zoomDoublesVars;
-function zoomIsDoubled() {
-  if (zoomDoublesVars !== undefined) return zoomDoublesVars;
-  zoomDoublesVars = false;
-  try {
-    const box = document.createElement('div');
-    box.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;zoom:2';
-    const plain = document.createElement('div');
-    plain.style.cssText = 'width:10px;height:1px';
-    const viaVar = document.createElement('div');
-    viaVar.style.cssText = '--t:10px;width:var(--t);height:1px';
-    box.append(plain, viaVar);
-    document.body.append(box);
-    const a = plain.getBoundingClientRect().width, b = viaVar.getBoundingClientRect().width;
-    box.remove();
-    zoomDoublesVars = a > 0 && b / a > 1.3;
-  } catch { /* keep zoom */ }
-  return zoomDoublesVars;
-}
-
-/** The style that draws the game `zoom` times bigger and fills the window (big screens, Jumbo mode). */
 export function fitStyle(zoom) {
   if (!(zoom > 1)) return undefined;
-  // The screen's real visible height (dvh), not window.innerHeight: Chrome on an iPhone reports a shorter window than
-  // it shows, which left the game short with an empty band at the bottom.
-  const h = `calc(100dvh / ${zoom})`;
-  if (!zoomIsDoubled()) return { zoom, height: h, minHeight: 0 };
-  // `scale` rather than `transform`, so the page's slide-in animation (a transform) doesn't undo it.
-  return { width: `calc(100vw / ${zoom})`, height: h, minHeight: 0, scale: String(zoom), transformOrigin: '0 0' };
+  return { width: `calc(100vw / ${zoom})`, height: `calc(100dvh / ${zoom})`, minHeight: 0, scale: String(zoom), transformOrigin: '0 0' };
 }
 
 export function useTableLayout() {

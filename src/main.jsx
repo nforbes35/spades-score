@@ -12,6 +12,12 @@ function Root() {
   return <App />;
 }
 
+// Development only: walk a test game forward for simulator screenshots (see devAuto.js).
+if (import.meta.env.DEV) {
+  const step = new URLSearchParams(location.search).get('devauto');
+  if (step) import('./devAuto.js').then((m) => m.devAuto(step));
+}
+
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <Root />

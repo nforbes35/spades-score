@@ -848,6 +848,19 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   const [selected, setSelected] = useState(null);
   const [trackerOpen, setTrackerOpen] = useState(false);
   const [handRoom, setHandRoom] = useState(null); // Jumbo bidding: the space free for your cards ({ h, w })
+  // Your cards' strip along the bottom: its real height, so the table above leaves exactly that much room (Jumbo uses
+  // it; a fixed guess left an empty band on iPhones).
+  const dockRef = useRef(null);
+  useLayoutEffect(() => {
+    const el = dockRef.current;
+    const root = document.documentElement;
+    if (!el) { root.style.removeProperty('--dock-h'); return undefined; }
+    const tell = () => root.style.setProperty('--dock-h', `${el.offsetHeight}px`);
+    const ro = new ResizeObserver(tell);
+    ro.observe(el);
+    tell();
+    return () => { ro.disconnect(); root.style.removeProperty('--dock-h'); };
+  });
   const [sending, setSending] = useState(false);
   const [peeked, setPeeked] = useState(null); // hand number whose cards I've looked at
   const [blindAsk, setBlindAsk] = useState(false); // confirming a blind nil bid
@@ -1247,7 +1260,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
 
       {/* This player's hand and controls */}
       {mySeat >= 0 && (
-        <div className="hand-dock online-dock">
+        <div className="hand-dock online-dock" ref={dockRef}>
           <div className="dock-head">
             <span>{myTurn ? (table.phase === 'bidding' ? tr('Your bid') : tr('Your turn')) : turnText(table)}
               {left != null && <b className={`dock-clock${hurry ? ' hurry' : ''}`}> · {left}s</b>}</span>
