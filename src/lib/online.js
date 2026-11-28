@@ -174,13 +174,13 @@ export function playCard(table, seat, card, style = 'toss', thrown = false) {
 // guess it. Right: +25 for the guesser's team, wrong: -25. Then the card flips and play goes on. Only while
 // both teams are more than 25 from winning, so it can never decide the game.
 
-export const PAPI_POINTS = 25;
+export const PAPI_POINTS = 20;
 const PAPI = 'papi';
 
 /** Papi's seat (a person, not a computer player), or -1. */
 export const papiSeat = (table) => table.seats.findIndex((s) => s && !s.bot && String(s.name).trim().toLowerCase() === PAPI);
 
-/** Both teams more than 25 from winning? */
+/** Both teams more than PAPI_POINTS from winning? */
 // Only when the mini game can't end the game: every team more than its points from winning (and from the
 // losing score, when that rule is on).
 export const papiAllowed = (table) => {

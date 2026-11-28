@@ -669,6 +669,10 @@ button.pcard:not(:disabled):active { filter: brightness(0.96); }
 .bc-court i { font-style: normal; font-size: calc(var(--w) * 0.3); line-height: 1; }
 
 .pcard.dim { filter: brightness(0.62) saturate(0.5); }
+/* Not your turn: the whole hand goes grey; a card picked ahead stays bright. */
+.fan .pcard { transition: filter 0.25s; }
+.fan.waiting .pcard { filter: grayscale(1) brightness(0.7); }
+.fan.waiting .pcard.sel { filter: grayscale(0.4) brightness(0.92); }
 .vtile.no-video video { opacity: 0; }
 .online-card { margin-top: 16px; border: 2px solid color-mix(in srgb, var(--primary) 45%, var(--line)); }
 .mode-title { margin-top: 28px; }

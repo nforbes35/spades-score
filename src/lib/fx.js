@@ -145,8 +145,11 @@ function findSlides(buffer) {
   return starts.length ? starts : [0];
 }
 /** One card landing on the table: a single real card slide, a different one each time. */
+// Off for now: slices of the deal recording are only its crisp start, and alone they sounded like a domino
+// clack. Needs a real card-landing recording before it comes back (CARD_LANDING_SOUND).
+const CARD_LANDING_SOUND = false;
 export function cardSound({ delay = 0, volume = 0.9 } = {}) {
-  if (!settings.effects || !onScreen()) return;
+  if (!CARD_LANDING_SOUND || !settings.effects || !onScreen()) return;
   try {
     const a = context();
     load(a, DEAL_URL).then((buffer) => {

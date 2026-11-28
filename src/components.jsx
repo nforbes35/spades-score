@@ -266,7 +266,9 @@ const HOLD_MOUSE_MS = 750;
 const PLAY_DIST_MAX = 40;
 const HOLD_SLOP = 8;
 
-export function FannedHand({ cards, selected, onSelect, disabled, dim = [], dealKey, onPlay, playable, onRefuse, onHold, big = false, aside = null }) {
+// `waiting`: not your turn yet. The cards are greyed out; you can still pick one (it plays once it's your turn),
+// but not swipe it onto the table (`onEarly` says why).
+export function FannedHand({ cards, selected, onSelect, disabled, dim = [], dealKey, onPlay, playable, onRefuse, onHold, big = false, aside = null, waiting = false, onEarly }) {
   const box = useRef(null);
   const [width, setWidth] = useState(340);
   const short = useShortScreen();
@@ -317,6 +319,8 @@ export function FannedHand({ cards, selected, onSelect, disabled, dim = [], deal
   const mid = (n - 1) / 2;
   const lefts = cards.map((_, i) => left0 + i * step + gapsBefore[i] * SUIT_GAP);
   const swipeable = Boolean(onPlay) && !disabled;
+  // Touches handled by the hand itself: swiping to play, or just picking a card while waiting your turn.
+  const handles = swipeable || (waiting && Boolean(onSelect) && !disabled);
   const canPlay = (c) => !playable || playable.includes(c);
 
   // The card drawn under the finger, exactly as it looks (tilted cards included); if the finger is just
@@ -336,7 +340,7 @@ export function FannedHand({ cards, selected, onSelect, disabled, dim = [], deal
   const buzzOnce = buzz;
 
   const down = (e) => {
-    if (!swipeable || e.button > 0) return;
+    if (!handles || e.button > 0) return;
     const i = pointAt(e);
     if (i < 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -367,7 +371,11 @@ export function FannedHand({ cards, selected, onSelect, disabled, dim = [], deal
     if (g.lastT) g.vy = (e.clientY - g.lastY) / z / Math.max(1, now - g.lastT);
     g.lastY = e.clientY;
     g.lastT = now;
-    if (!g.swiping && -dy > SWIPE_START && Math.abs(dy) > Math.abs(dx) * 0.8) g.swiping = true;
+    if (!g.swiping && -dy > SWIPE_START && Math.abs(dy) > Math.abs(dx) * 0.8) {
+      if (!swipeable) { g.early = true; return; } // waiting your turn: no swiping onto the table
+      g.swiping = true;
+    }
+    if (g.early) return;
     if (g.swiping) {
       setTouch({ card: g.card, dx, dy: Math.min(dy, 0), swiping: true });
     } else {
@@ -389,6 +397,7 @@ export function FannedHand({ cards, selected, onSelect, disabled, dim = [], deal
     if (!g) return;
     const dy = (e.clientY - g.y) / zoomOf();
     setTouch(null);
+    if (g.early) { buzzOnce([40, 40, 40]); onEarly?.(); return; }
     const flick = (g.vy ?? 0) < -FLICK_SPEED && -dy > SWIPE_START;
     if (g.swiping && (-dy > playDist || flick)) {
       if (canPlay(g.card)) {
@@ -410,7 +419,7 @@ export function FannedHand({ cards, selected, onSelect, disabled, dim = [], deal
 
   const pastLine = touch?.swiping && -touch.dy > playDist;
   return (
-    <div ref={box} key={dealKey} className={`fan${dealAnim ? ' dealing' : ''}${swipeable ? ' swipeable' : ''}`}
+    <div ref={box} key={dealKey} className={`fan${dealAnim ? ' dealing' : ''}${handles ? ' swipeable' : ''}${waiting ? ' waiting' : ''}`}
       style={{ height: cardH + FAN_DROP + 26 }}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={cancel}
       onContextMenu={(e) => {
@@ -435,7 +444,7 @@ export function FannedHand({ cards, selected, onSelect, disabled, dim = [], deal
           <PlayingCard key={c} code={c} size="held" selected={selected === c || held} disabled={disabled}
             className={`${dim.includes(c) ? 'dim' : ''}${drag ? ' dragging' : ''}${refused === c ? ' refused' : ''}${flying === c ? ' flying' : ''}`}
             // With swiping on, the hand handles touches; clicks only come from the keyboard.
-            onClick={onSelect ? (e) => { if (!swipeable || e.detail === 0) onSelect(selected === c ? null : c); } : undefined}
+            onClick={onSelect ? (e) => { if (!handles || e.detail === 0) onSelect(selected === c ? null : c); } : undefined}
             style={{
               '--w': `${cardW}px`,
               '--k': i,

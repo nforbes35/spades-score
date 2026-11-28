@@ -7,7 +7,7 @@ import { saveGame, savedSummary } from './lib/saved.js';
 import { standings, winner, signed, scoreTeam, isNil, nilLabel, STANDARD_RULES } from './lib/scoring.js';
 import { SEATS, teamOf, seatEntry } from './lib/table.js';
 import { sortHand, cardLabel } from './lib/cards.js';
-import { newTable, startGame, deal, placeBid, playCard, playCardAsHost, papiPick, papiGuess, papiFinish, legalCards, backToLobby, publicTable, currentHand, ONLINE_RULES } from './lib/online.js';
+import { newTable, startGame, deal, placeBid, playCard, playCardAsHost, papiPick, papiGuess, papiFinish, legalCards, backToLobby, publicTable, currentHand, ONLINE_RULES, PAPI_POINTS } from './lib/online.js';
 import { botBid, botPlay, pickBotNames } from './lib/bots.js';
 import { useRoom, joinLink } from './lib/room.js';
 import { useDevice, rememberTvScreen } from './lib/device.js';
@@ -788,7 +788,7 @@ function Lobby({ code, table, isHost, me, people, call, icons, profile, onProfil
                 onChange={(v) => hostActions.settings({ rules: { ...table.settings.rules, blindNilAllowed: v } })} />
               <Toggle label={tr('Papi mini game')} checked={table.settings.papiGame !== false}
                 onChange={(on) => hostActions.settings({ papiGame: on })} />
-              <p className="footnote">{tr('Once a game, a player named Papi picks a secret number and two players guess it, for 25 points.')}</p>
+              <p className="footnote">{tr('Once a game, a player named Papi picks a secret number and two players guess it, for {n} points.', { n: PAPI_POINTS })}</p>
               <button type="button" className="text-btn" onClick={() => setRulesOpen(true)}><Icon name="edit" size={16} /> {tr('More scoring rules')}</button>
             </div>
           </>
@@ -894,7 +894,9 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
     return () => clearTimeout(t);
   }, [r?.lastTrick?.at]);
 
-  useEffect(() => { setSelected(null); setSending(false); }, [r?.trick.length, r?.tricks.length, table.phase]);
+  useEffect(() => { setSending(false); }, [r?.trick.length, r?.tricks.length, table.phase]);
+  // A card picked early stays picked while the others play; a new hand (or a new stage) starts fresh.
+  useEffect(() => { setSelected(null); }, [game.hands.length, table.phase]);
   // If a move hasn't gone through and nothing is being resent, let them try again.
   useEffect(() => { if (!waiting) setSending(false); }, [waiting]);
   useEffect(() => { if (myTurn) { buzz(60); } }, [myTurn, r?.tricks.length, table.phase]);
@@ -945,6 +947,15 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   const sorted = cards ? sortHand(cards) : [];
 
   const canAct = table.phase === 'playing' && myTurn && !sending && !r?.papiGame;
+  // Not your turn yet: the cards go grey, and a card can be picked ahead (played once it's your turn).
+  const waitingTurn = table.phase === 'playing' && !canAct && Boolean(cards);
+  // Your turn comes: a card picked ahead that can't be played now (wrong suit) is put back.
+  useEffect(() => {
+    if (selected && (!cards?.includes(selected) || (canAct && !legal.includes(selected)))) {
+      if (canAct && cards?.includes(selected)) toast.show(refuseReason(table, cards));
+      setSelected(null);
+    }
+  }, [canAct, legal.join(), cards?.join()]);
   const playCardNow = (card, style) => {
     if (!legal.includes(card)) return;
     setSelected(null);
@@ -975,8 +986,9 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   );
   const fan = (list, row) => (
     <FannedHand key={row} cards={list} selected={selected} dealKey={`${handNo}${row}`} big={handView} aside={layout === 'wide' ? bluff : null}
-      onSelect={canAct ? (c) => setSelected(c && legal.includes(c) ? c : null) : undefined}
+      onSelect={canAct ? (c) => setSelected(c && legal.includes(c) ? c : null) : waitingTurn ? setSelected : undefined}
       onPlay={canAct ? playCardNow : undefined} playable={legal} onHold={canAct ? onHold : undefined}
+      waiting={waitingTurn} onEarly={() => toast.show(tr('Not your turn yet: tap a card to have it ready.'))}
       onRefuse={() => toast.show(refuseReason(table, cards))}
       dim={table.phase === 'playing' && myTurn ? list.filter((c) => !legal.includes(c)) : []} />
   );
@@ -1007,6 +1019,9 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
             {myTurn && table.phase === 'playing' && (selected
               ? <button type="button" className="primary big go" disabled={sending} onClick={play}>{tx('Play {card}', { card: <CardText code={selected} /> })}</button>
               : null)}
+            {waitingTurn && selected && (
+              <button type="button" className="secondary big go" disabled>{tx('{card} ready: wait for your turn', { card: <CardText code={selected} /> })}</button>
+            )}
     </>
   );
 
@@ -1276,7 +1291,7 @@ function PapiGame({ g, table, mySeat, icons, send }) {
   } else if (g.phase === 'guess') {
     const waiting = g.guessers.filter((s) => g.guesses[s] == null);
     body = iGuess && g.guesses[mySeat] == null && mine == null
-      ? <><p>{tx('Which number did {name} pick?', { name: <b>{papi}</b> })} <span className="papi-stakes">{tr('+25 right · −25 wrong')}</span></p>{numbers((n) => choose('o-papi-guess', n))}</>
+      ? <><p>{tx('Which number did {name} pick?', { name: <b>{papi}</b> })} <span className="papi-stakes">{tr('+{n} right · −{n} wrong', { n: PAPI_POINTS })}</span></p>{numbers((n) => choose('o-papi-guess', n))}</>
       : <>
           <p>{iAmPapi && mine != null ? <>{tx('You picked {n}.', { n: <b>{mine}</b> })} </> : null}{waiting.length ? tr('Waiting for {names}…', { names: waiting.map(name).join(tr(' and ')) }) : tr('Revealing…')}</p>
           <div className="papi-guessers">
