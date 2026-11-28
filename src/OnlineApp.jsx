@@ -1136,7 +1136,12 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
             {game.rules.bagsEnabled && <BagMeter bags={st[t].bags} limit={game.rules.bagsLimit} />}
           </div>
         ))}
-        <div className="jp-hand-no"><span>{tr('Hand')} <b>{handNo}</b></span><span>{tr('To')} <b>{game.target}</b></span></div>
+        <div className="jp-hand-no">
+          <span>{tr('Hand')} <b>{handNo}</b></span>
+          <span>{tr('To')} <b>{game.target}</b></span>
+          {/* books nobody bid on (13 minus all the bids) */}
+          {unbid != null && <span className={`jp-unbid${unbid < 0 ? ' over' : ''}`}>{unbid >= 0 ? <><b>{unbid}</b> {tr('unbid')}</> : <><b>+{-unbid}</b> {tr('over')}</>}</span>}
+        </div>
         {table.settings.cardTracker && (
           <button type="button" className="icon-btn round small" onClick={() => setTrackerOpen(true)} aria-label={tr('Cards played and cards left')}>🃏</button>
         )}
@@ -1161,8 +1166,8 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
                   {!showVideo && <Avatar value={icons[who.id]} name={who.name} bot={who.bot} className="seat-icon" />}
                 </span>
                 <span className="jp-name">{mine ? tr('You') : who.name}</span>
-                <b className="jp-books">{scoreText(s)}</b>
-                {r?.dealer === s && <span className="jp-dealer">D</span>}
+                {/* books/bid, and the dealer's D beside them (not over the name) */}
+                <span className="jp-line2"><b className="jp-books">{scoreText(s)}</b>{r?.dealer === s && <span className="jp-dealer">D</span>}</span>
               </div>
               {bigCard(trickCards.find((c) => c.seat === s))}
             </div>

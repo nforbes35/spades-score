@@ -2810,7 +2810,7 @@ button.choice:active { transform: scale(0.98); }
 .jp-name { font-size: 16px; font-weight: 800; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jp-books { font-size: 16px; font-weight: 900; line-height: 1.1; color: #8fdcff; }
 .jp-books small { font-size: 13px; opacity: 0.85; color: #fff; }
-.jp-dealer { position: absolute; right: 4px; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--gold, #f5b82e); color: #2a1a00; font-size: 11px; font-weight: 900; display: grid; place-items: center; }
+.jp-dealer { flex: none; margin-left: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--gold, #f5b82e); color: #2a1a00; font-size: 11px; font-weight: 900; display: grid; place-items: center; }
 .jp-seat.turn .jp-who { box-shadow: 0 0 0 3px #5ec8ff, 0 0 16px rgba(94, 200, 255, 0.8); }
 .jp-seat.won .jp-who { box-shadow: 0 0 0 3px var(--gold, #f5b82e), 0 0 16px rgba(245, 184, 46, 0.8); }
 /* the card just played: just its number and suit, big */
@@ -2827,3 +2827,8 @@ button.choice:active { transform: scale(0.98); }
 .jp-hand .dock-hint { text-align: center; font-size: 18px; }
 .jp-action { flex: none; min-height: 40px; display: flex; align-items: center; justify-content: center; }
 .jp-action .go { width: 100%; min-height: 38px; padding: 5px 14px; font-size: 16px; border-radius: 12px; }
+
+.jp-line2 { display: flex; align-items: center; min-width: 0; }
+.jp-unbid { margin-top: 2px; padding-top: 2px; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.jp-unbid b { color: #8fdcff; }
+.jp-unbid.over b { color: #ff7b6b; }
