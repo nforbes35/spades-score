@@ -2715,3 +2715,14 @@ button.choice:active { transform: scale(0.98); }
    face-down card piles and the verse in the middle step aside on phones; the TV keeps them. */
 :root[data-jumbo='on'] .app.online:not(.tv-mode) .spot-backs,
 :root[data-jumbo='on'] .app.online:not(.tv-mode) .table-verse { display: none; }
+
+/* Jumbo mode, bidding: scores and bags, everyone's bids, your hand big, the bid buttons at the bottom */
+.hand-view.jumbo-bid .hv-top { justify-content: flex-start; }
+.hand-view.jumbo-bid .hv-scores { flex: 1; }
+.hand-view.jumbo-bid .hv-score { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 1; font-size: 22px; padding: 5px 8px 6px; }
+.jb-bids { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+.jb-bid { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 10px; border-radius: 12px; background: rgba(0, 0, 0, 0.32); border-left: 4px solid var(--team); min-width: 0; }
+.jb-bid.turn { box-shadow: 0 0 0 2px var(--bid-blue, #5ec8ff); }
+.jb-name { font-weight: 800; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.jb-val { font-size: 16px; font-weight: 900; white-space: nowrap; }
+.hand-view.jumbo-bid .hv-status { margin-top: 8px; }

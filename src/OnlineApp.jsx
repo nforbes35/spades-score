@@ -944,6 +944,9 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
     if (slamKey) setTimeout(() => { thud(); if (document.visibilityState === 'visible') buzz([70, 40, 120]); }, 400);
   }, [slamKey]);
   const dealing = useDealing(`${game.id}:${handNo}`, table.phase === 'bidding' && r?.bidsIn === 0 && Date.now() - (r?.dealtAt ?? 0) < JUST_DEALT_MS);
+  // Jumbo mode, while bidding: a screen of its own. Scores, bags and everyone's bids at the top, your hand big in
+  // the middle, the bid buttons at the bottom. Back to the table once the bids are in.
+  const jumboBid = isJumbo() && !tv && mySeat >= 0 && table.phase === 'bidding';
   const bidTimer = table.settings.bidTimer ?? 0;
   const left = useCountdown(bidTimer && table.phase === 'bidding' ? `${handNo}:${r.turn}` : null, bidTimer, r?.bidsIn === 0 ? DEAL_MS : 0);
   const hurry = left != null && left <= 5;
@@ -984,7 +987,10 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   const peerOf = (id) => room.peers.find((p) => p.id === id);
   const trickCards = showingLast ? r.lastTrick.cards : r?.trick ?? [];
 
-  const { layout } = useTableLayout();
+  const { layout, zoom: screenZoom } = useTableLayout();
+  // Jumbo bidding: two rows of cards between the bids (top) and the bid buttons (bottom). About 430 of the screen's
+  // own pixels go to those; two overlapping rows of cards stand about 2.3 card-widths tall.
+  const jumboMaxW = jumboBid ? Math.max(58, (window.innerHeight / screenZoom - 430) / 2.3) : Infinity;
   // The spade bluff slider: under your cards when upright, just to their right when sideways.
   const bluff = tease && cards && !dealing && !coverCards && ['bidding', 'playing'].includes(table.phase) && (
     <label className="spade-bluff">
@@ -995,7 +1001,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
     </label>
   );
   const fan = (list, row) => (
-    <FannedHand key={row} cards={list} selected={selected} dealKey={`${handNo}${row}`} big={handView} aside={layout === 'wide' ? bluff : null}
+    <FannedHand key={row} cards={list} selected={selected} dealKey={`${handNo}${row}`} big={handView || jumboBid} maxW={jumboMaxW} aside={layout === 'wide' ? bluff : null}
       onSelect={canAct ? (c) => setSelected(c && legal.includes(c) ? c : null) : waitingTurn ? setSelected : undefined}
       onPlay={canAct ? playCardNow : undefined} playable={legal} onHold={canAct ? onHold : undefined}
       waiting={waitingTurn} onEarly={() => toast.show(tr('Not your turn yet: tap a card to have it ready.'))}
@@ -1017,7 +1023,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
             </div>
           ) : cards ? (
             // Hand view on an upright phone: two overlapping rows, so the cards can be big.
-            handView && layout === 'tall' && sorted.length > 7
+            (handView || jumboBid) && layout === 'tall' && sorted.length > 7
               ? <div className="hv-rows">{fan(sorted.slice(0, Math.ceil(sorted.length / 2)), 'a')}{fan(sorted.slice(Math.ceil(sorted.length / 2)), 'b')}</div>
               : fan(sorted, '')
           ) : (
@@ -1037,9 +1043,9 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
 
   return (
     <>
-      {handView ? (
-        <HandView reactions={reactions} onReact={canReact ? () => setReactTo(mySeat) : null} mySeat={mySeat} table={table} st={st} myTurn={myTurn} left={left} hurry={hurry} call={call}
-          handArea={<>{handArea}{layout !== 'wide' && bluff}</>} actionArea={actionArea} onTable={() => setHandView(false)} onMore={() => setCallOpen(true)}
+      {handView || jumboBid ? (
+        <HandView jumbo={jumboBid} scoreText={scoreText} posOf={posOf} reactions={reactions} onReact={canReact ? () => setReactTo(mySeat) : null} mySeat={mySeat} table={table} st={st} myTurn={myTurn} left={left} hurry={hurry} call={call}
+          handArea={<>{handArea}{layout !== 'wide' && !jumboBid && bluff}</>} actionArea={actionArea} onTable={jumboBid ? null : () => setHandView(false)} onMore={() => setCallOpen(true)}
           onJoinCall={() => setJoinOpen(true)} entry={seatEntry(hand, mySeat)}
           onTracker={table.settings.cardTracker && table.phase === 'playing' ? () => setTrackerOpen(true) : null} />
       ) : <>
@@ -1480,16 +1486,21 @@ const PLAY_STYLE_CHOICES = [
  * Hand view: only your cards, big, as if holding them, for when the table's on the TV. Swipe a card up to
  * throw it on the table. Bidding, the turn, the score and video chat are at hand; one tap goes back.
  */
-function HandView({ reactions, onReact, mySeat, table, st, myTurn, left, hurry, call, handArea, actionArea, onTable, onMore, onJoinCall, entry, onTracker }) {
+function HandView({ jumbo = false, scoreText, posOf, reactions, onReact, mySeat, table, st, myTurn, left, hurry, call, handArea, actionArea, onTable, onMore, onJoinCall, entry, onTracker }) {
   const game = table.game;
   const status = myTurn ? (table.phase === 'bidding' ? tr('Your bid') : tr('Your turn')) : turnText(table);
   const mine = table.phase === 'bidding' ? null : `${entry.books}/${isNil(entry.call) ? tr(nilLabel(entry.call)) : entry.bid}`;
   return (
-    <div className={`hand-view${myTurn ? ' my-turn' : ''}`}>
+    <div className={`hand-view${myTurn ? ' my-turn' : ''}${jumbo ? ' jumbo-bid' : ''}`}>
       <header className="hv-top">
-        <button type="button" className="hv-back" onClick={onTable}><Icon name="tv" size={18} /> {tr('Table view')}</button>
+        {onTable && <button type="button" className="hv-back" onClick={onTable}><Icon name="tv" size={18} /> {tr('Table view')}</button>}
         <div className="hv-scores">
-          {[0, 1].map((t) => <span key={t} className={`hv-score t${t}`}>{st[t].score}</span>)}
+          {[0, 1].map((t) => (
+            <span key={t} className={`hv-score t${t}`}>
+              {st[t].score}
+              {jumbo && game.rules.bagsEnabled && <BagMeter bags={st[t].bags} limit={game.rules.bagsLimit} />}
+            </span>
+          ))}
         </div>
         <div className="row hv-call">
           {onTracker && <button type="button" className="icon-btn round small" aria-label={tr('Cards played and cards left')} onClick={onTracker}>🃏</button>}
@@ -1504,6 +1515,17 @@ function HandView({ reactions, onReact, mySeat, table, st, myTurn, left, hurry, 
         {mine && <span className="hv-mine">{tr('You {score}', { score: mine })}</span>}
         <span className="hv-hand-no">{tr('Hand {n}', { n: game.hands.length })}</span>
       </div>
+      {/* Jumbo bidding: everyone's bid so far, you first, then round the table */}
+      {jumbo && (
+        <div className="jb-bids">
+          {[0, 1, 2, 3].map((k) => (mySeat + k) % 4).map((s) => (
+            <div key={s} className={`jb-bid t${teamOf(s)}${table.round?.turn === s ? ' turn' : ''}`}>
+              <span className="jb-name">{s === mySeat ? tr('You') : table.seats[s]?.name ?? '?'}</span>
+              <b className="jb-val">{scoreText(s)}</b>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="hv-feed" aria-live="polite">
         {reactions.slice(-3).map((x) => (
           <span key={x.id} className="hv-react-note">

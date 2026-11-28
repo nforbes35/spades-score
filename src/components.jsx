@@ -268,7 +268,7 @@ const HOLD_SLOP = 8;
 
 // `waiting`: not your turn yet. The cards are greyed out; you can still pick one (it plays once it's your turn),
 // but not swipe it onto the table (`onEarly` says why).
-export function FannedHand({ cards, selected, onSelect, disabled, dim = [], dealKey, onPlay, playable, onRefuse, onHold, big = false, aside = null, waiting = false, onEarly }) {
+export function FannedHand({ cards, selected, onSelect, disabled, dim = [], dealKey, onPlay, playable, onRefuse, onHold, big = false, aside = null, waiting = false, onEarly, maxW = Infinity }) {
   const box = useRef(null);
   const [width, setWidth] = useState(340);
   const short = useShortScreen();
@@ -304,7 +304,7 @@ export function FannedHand({ cards, selected, onSelect, disabled, dim = [], deal
   // Hand view: big cards, overlapping more, as if held in the hand.
   // The biggest card that still shows every card's corner (each needs ~30% of a card's width uncovered),
   // leaving room at the edges for the fan's tilt.
-  const cardW = big ? Math.round(Math.min(170, bigMaxW, Math.max(64, (fanW - 64 - (n - 1) * 4) / (1 + (n - 1) * 0.3))))
+  const cardW = big ? Math.round(Math.min(170, bigMaxW, maxW, Math.max(64, (fanW - 64 - (n - 1) * 4) / (1 + (n - 1) * 0.3))))
     : short ? 58 : Math.round(Math.min(88, Math.max(62, fanW / 4.8)));
   const cardH = Math.round(cardW * 1.4);
   // How far up to drag a card to play it: most of a small card's height, but never a long drag (big cards in
