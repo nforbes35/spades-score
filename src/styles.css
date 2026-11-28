@@ -1250,7 +1250,7 @@ button.choice:active { transform: scale(0.98); }
 .tv-mode .deal-layer .pcard { --w: 60px; }
 .tv-mode .result-card { zoom: 1.35; }
 /* Top right, under the scores bar: the bottom of the screen is what some TVs cut off. */
-.tv-mode .tv-corner { position: fixed; z-index: 60; right: calc(14px + var(--tv-gap-x, 0px)); top: calc(58px + var(--tv-gap-y, 0px)); bottom: auto; font-size: 18px; opacity: 0.5; }
+.tv-mode .tv-corner { position: fixed; z-index: 60; right: calc(14px + var(--tv-gap-x, 0px)); top: calc(92px + var(--tv-gap-y, 0px)); bottom: auto; font-size: 18px; opacity: 0.5; }
 .tv-mode .tv-corner:hover { opacity: 1; }
 .tv-mode .tv-corner .tv-big { width: auto; border-radius: 999px; padding: 0 14px; display: inline-flex; gap: 6px; font-weight: 800; font-size: 15px; }
 .tv-mode .tv-corner .tv-big.on { background: var(--btn, #2f9e62); color: var(--btn-ink, #fff); }

@@ -7,7 +7,7 @@ import { saveGame, savedSummary } from './lib/saved.js';
 import { standings, winner, signed, scoreTeam, isNil, nilLabel, STANDARD_RULES } from './lib/scoring.js';
 import { SEATS, teamOf, seatEntry } from './lib/table.js';
 import { sortHand, cardLabel, SUITS, RANKS, suitName } from './lib/cards.js';
-import { newTable, startGame, deal, placeBid, playCard, playCardAsHost, papiPick, papiGuess, papiFinish, legalCards, backToLobby, publicTable, currentHand, ONLINE_RULES, PAPI_POINTS, playedCards } from './lib/online.js';
+import { newTable, startGame, deal, placeBid, playCard, playCardAsHost, papiPick, papiGuess, papiFinish, legalCards, backToLobby, publicTable, currentHand, ONLINE_RULES, PAPI_POINTS, playedCards, papiSeat } from './lib/online.js';
 import { botBid, botPlay, pickBotNames } from './lib/bots.js';
 import { useRoom, joinLink } from './lib/room.js';
 import { useDevice, rememberTvScreen } from './lib/device.js';
@@ -841,7 +841,9 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   const r = table.round;
   const game = table.game;
   const hand = currentHand(table);
-  const base = mySeat >= 0 ? mySeat : 0;
+  // The TV always has Papi at the bottom when he's playing; a phone has its own player there.
+  const tvPapi = tv ? papiSeat(table) : -1;
+  const base = tvPapi >= 0 ? tvPapi : mySeat >= 0 ? mySeat : 0;
   const posOf = (s) => AREAS[(s - base + 4) % 4];
   const myTurn = mySeat >= 0 && r?.turn === mySeat && ['bidding', 'playing'].includes(table.phase) && !r?.papiGame;
   const [selected, setSelected] = useState(null);

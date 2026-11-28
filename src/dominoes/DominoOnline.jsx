@@ -781,7 +781,9 @@ function DominoTable({ table, mySeat, tiles, icons, isHost, send, act, onLeave, 
     { icon: 'close', label: isHost ? tr('End game') : tr('Leave game'), danger: true, onClick: onLeave },
   ];
   const n = table.seats.length;
-  const base = mySeat >= 0 ? mySeat : 0;
+  // The TV always has Papi at the bottom when he's playing (a person named Papi, not a computer player).
+  const tvPapi = tv ? table.seats.findIndex((s) => s && !s.bot && String(s.name).trim().toLowerCase() === 'papi') : -1;
+  const base = tvPapi >= 0 ? tvPapi : mySeat >= 0 ? mySeat : 0;
   const posOf = (s) => AROUND[n][(s - base + n) % n];
   const myTurn = table.phase === 'playing' && r?.turn === mySeat;
   const [selected, setSelected] = useState(null);
