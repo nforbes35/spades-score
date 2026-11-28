@@ -704,6 +704,8 @@ button.pcard:not(:disabled):active { filter: brightness(0.96); }
 .online-team small { font-size: 11px; opacity: 0.75; }
 .online-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 12px; font-weight: 700; opacity: 0.9; }
 .online-meta .row { gap: 6px; }
+.unbid-chip { padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); white-space: nowrap; }
+.unbid-chip.over { background: rgba(230, 80, 60, 0.55); }
 
 .felt {
   position: relative; flex: 1; min-height: 0;

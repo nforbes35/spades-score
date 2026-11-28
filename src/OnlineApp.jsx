@@ -902,6 +902,10 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   useEffect(() => { if (myTurn) { buzz(60); } }, [myTurn, r?.tricks.length, table.phase]);
 
   const handNo = game.hands.length;
+  // Books nobody has bid on yet: 13 minus the bids so far (nil counts as 0), while bidding and playing.
+  const unbid = ['bidding', 'playing'].includes(table.phase) && game.hands.length
+    ? 13 - SEATS.reduce((sum, _, s) => sum + (hasBid(table, s) ? Number(seatEntry(game.hands.at(-1), s)?.bid) || 0 : 0), 0)
+    : null;
   // A slammed card lands with a thud (on every screen, as it lands).
   const lastPlayed = r?.trick.at(-1) ?? (r?.lastTrick && Date.now() - r.lastTrick.at < 1000 ? r.lastTrick.cards.at(-1) : null);
   const slamKey = lastPlayed?.style === 'slam' ? `${handNo}:${r.tricks.length}:${lastPlayed.seat}` : null;
@@ -1052,6 +1056,11 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
         </div>
         <div className="online-meta">
           <span>{tr('Hand {n} · to {target}', { n: handNo, target: game.target })}</span>
+          {unbid != null && (
+            <span className={`unbid-chip${unbid < 0 ? ' over' : ''}`} title={tr('Books nobody has bid on yet')}>
+              {unbid >= 0 ? tr('{n} books unbid', { n: unbid }) : tr('Overbid by {n}', { n: -unbid })}
+            </span>
+          )}
           {!tv && (
             <TableMenu items={[
               call.joined
