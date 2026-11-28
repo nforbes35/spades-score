@@ -2773,3 +2773,57 @@ button.choice:active { transform: scale(0.98); }
 :root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .hand-dock.online-dock { padding-top: 0; }
 :root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .online-dock .dock-head { margin-bottom: 0; }
 :root[data-jumbo='on'][data-layout='tall'] .app.online.at-table:not(.tv-mode) .player-spot.top { flex-direction: column; gap: 2px; top: 6px; }
+
+/* ---------- Jumbo play (upright phone): no table, the four players in a diamond, everything big ---------- */
+.jumbo-play {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; color: #fff;
+  padding: calc(4px + env(safe-area-inset-top) / var(--fit-zoom, 1)) 8px calc(4px + env(safe-area-inset-bottom) / var(--fit-zoom, 1));
+  background: linear-gradient(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.55)),
+    var(--deck-table, radial-gradient(120% 90% at 50% 30%, var(--felt-c), var(--felt-b) 55%, var(--felt-a)));
+  background-position: center; background-size: cover;
+}
+/* top row: the two teams' scores (bags under), the hand and target, the menu */
+.jp-top { display: flex; align-items: center; gap: 6px; }
+.jp-team { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 4px 5px; border-radius: 12px; background: rgba(0, 0, 0, 0.45); border-top: 4px solid var(--team); }
+.jp-team b { font-size: 26px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.jp-team .bag-dots i { width: 5px; height: 5px; }
+.jp-hand-no { display: flex; flex-direction: column; align-items: center; padding: 3px 7px; border-radius: 12px; background: rgba(0, 0, 0, 0.45); font-size: 12px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.jp-hand-no b { font-size: 15px; font-weight: 900; }
+.jp-top .icon-btn.small, .jp-top .table-menu > button { width: 40px; height: 40px; flex: none; }
+/* whose turn, in words */
+.jp-status { margin: 8px 0 8px; text-align: center; font-size: 21px; font-weight: 900; line-height: 1.15; }
+.jumbo-play.my-turn .jp-status { color: #8fdcff; }
+/* the diamond: across from you at the top, you at the bottom, the other two at the sides */
+.jp-diamond { position: relative; flex: none; height: 236px; margin: 2px 0; }
+.jp-seat { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 33%; }
+.jp-seat.top { top: 0; left: 50%; translate: -50% 0; width: 36%; }
+.jp-seat.bottom { bottom: 0; left: 50%; translate: -50% 0; width: 36%; flex-direction: column-reverse; }
+.jp-seat.left { left: 0; top: 50%; translate: 0 -50%; }
+.jp-seat.right { right: 0; top: 50%; translate: 0 -50%; }
+.jp-who {
+  position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 5px; align-items: center;
+  width: 100%; box-sizing: border-box; padding: 4px 6px; border-radius: 12px; background: rgba(0, 0, 0, 0.55); border-left: 4px solid var(--team);
+}
+.jp-pic { grid-row: 1 / span 2; position: relative; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; }
+.jp-pic .vtile, .jp-pic .seat-icon { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; font-size: 12px; }
+.jp-pic .vtile.no-video { opacity: 0; }
+.jp-name { font-size: 16px; font-weight: 800; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jp-books { font-size: 16px; font-weight: 900; line-height: 1.1; color: #8fdcff; }
+.jp-books small { font-size: 13px; opacity: 0.85; color: #fff; }
+.jp-dealer { position: absolute; right: 4px; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--gold, #f5b82e); color: #2a1a00; font-size: 11px; font-weight: 900; display: grid; place-items: center; }
+.jp-seat.turn .jp-who { box-shadow: 0 0 0 3px #5ec8ff, 0 0 16px rgba(94, 200, 255, 0.8); }
+.jp-seat.won .jp-who { box-shadow: 0 0 0 3px var(--gold, #f5b82e), 0 0 16px rgba(245, 184, 46, 0.8); }
+/* the card just played: just its number and suit, big */
+.jp-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; height: 70px; border-radius: 9px; background: #fff; color: #111; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); line-height: 1; }
+.jp-chip b { font-size: 30px; font-weight: 900; letter-spacing: -1px; }
+.jp-chip i { font-style: normal; font-size: 26px; margin-top: 1px; }
+.jp-chip.red { color: #d32020; }
+.jp-chip.empty { background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18); }
+.jp-chip.back { background: repeating-linear-gradient(45deg, #2a4b8d 0 6px, #22407a 6px 12px); color: #fff; font-size: 30px; font-weight: 900; }
+.jp-seat.won .jp-chip { box-shadow: 0 0 0 3px var(--gold, #f5b82e), 0 4px 12px rgba(0, 0, 0, 0.5); }
+/* your hand, in two big rows, and the Play button */
+.jp-hand { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+.jp-hand .fan { margin-top: 0; }
+.jp-hand .dock-hint { text-align: center; font-size: 18px; }
+.jp-action { flex: none; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+.jp-action .go { width: 100%; min-height: 38px; padding: 5px 14px; font-size: 16px; border-radius: 12px; }

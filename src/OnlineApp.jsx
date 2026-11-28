@@ -6,7 +6,7 @@ import { useTurnAlerts, sendTurnAlert, alertPermission } from './lib/push.js';
 import { saveGame, savedSummary } from './lib/saved.js';
 import { standings, winner, signed, scoreTeam, isNil, nilLabel, STANDARD_RULES } from './lib/scoring.js';
 import { SEATS, teamOf, seatEntry } from './lib/table.js';
-import { sortHand, cardLabel, SUITS, RANKS, suitName } from './lib/cards.js';
+import { sortHand, cardLabel, SUITS, RANKS, suitName, parseCard } from './lib/cards.js';
 import { newTable, startGame, deal, placeBid, playCard, playCardAsHost, papiPick, papiGuess, papiFinish, legalCards, backToLobby, publicTable, currentHand, ONLINE_RULES, PAPI_POINTS, playedCards, papiSeat } from './lib/online.js';
 import { botBid, botPlay, pickBotNames } from './lib/bots.js';
 import { useRoom, joinLink } from './lib/room.js';
@@ -851,6 +851,16 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   // Your cards' strip along the bottom: its real height, so the table above leaves exactly that much room (Jumbo uses
   // it; a fixed guess left an empty band on iPhones).
   const dockRef = useRef(null);
+  const jpHandRef = useRef(null);
+  useLayoutEffect(() => {
+    const el = jpHandRef.current;
+    if (!el) return undefined;
+    const tell = () => setHandRoom((p) => (p && p.h === el.clientHeight && p.w === el.clientWidth ? p : { h: el.clientHeight, w: el.clientWidth }));
+    const ro = new ResizeObserver(tell);
+    ro.observe(el);
+    tell();
+    return () => ro.disconnect();
+  });
   useLayoutEffect(() => {
     const el = dockRef.current;
     const root = document.documentElement;
@@ -1004,10 +1014,14 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   // Jumbo bidding: two rows of cards between the bids (top) and the bid buttons (bottom). About 470 of the screen's
   // own pixels go to those; two overlapping rows of cards stand about 2.3 card-widths tall.
   // Measured (the space really left on this phone, after its notch and home bar); until then, an estimate.
-  const jumboMaxW = !jumboBid ? Infinity
+  // Jumbo play (upright phone): a screen of its own, the players in a diamond and your hand big below (see below).
+  const jumboPlay = isJumbo() && !tv && mySeat >= 0 && layout === 'tall' && !big
+    && (table.phase === 'playing' || (['scored', 'over'].includes(table.phase) && showingLast));
+  const twoRows = sorted.length > 7;
+  const jumboMaxW = !(jumboBid || jumboPlay) ? Infinity
     // Two rows, each a card tall (1.4 × its width) plus 35 for the fan's curve and lift, the second pulled up by 18%
-    // of the hand's width: 2.8w + 70 − 0.18·width = the height there is.
-    : handRoom ? Math.max(48, (handRoom.h - 8 - 70 + 0.18 * handRoom.w) / 2.8)
+    // of the hand's width: 2.8w + 70 − 0.18·width = the height there is. One row: 1.4w + 35.
+    : handRoom ? Math.max(48, twoRows ? (handRoom.h - 8 - 70 + 0.18 * handRoom.w) / 2.8 : (handRoom.h - 8 - 35) / 1.4)
     : Math.max(58, (window.innerHeight / screenZoom - 470) / 2.3);
   // The spade bluff slider: under your cards when upright, just to their right when sideways.
   const bluff = tease && cards && !dealing && !coverCards && ['bidding', 'playing'].includes(table.phase) && (
@@ -1019,7 +1033,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
     </label>
   );
   const fan = (list, row) => (
-    <FannedHand key={row} cards={list} selected={selected} dealKey={`${handNo}${row}`} big={handView || jumboBid} maxW={jumboMaxW} aside={layout === 'wide' ? bluff : null}
+    <FannedHand key={row} cards={list} selected={selected} dealKey={`${handNo}${row}`} big={handView || jumboBid || jumboPlay} maxW={jumboMaxW} aside={layout === 'wide' ? bluff : null}
       onSelect={canAct ? (c) => setSelected(c && legal.includes(c) ? c : null) : waitingTurn ? setSelected : undefined}
       onPlay={canAct ? playCardNow : undefined} playable={legal} onHold={canAct ? onHold : undefined}
       waiting={waitingTurn} onEarly={() => toast.show(tr('Not your turn yet: tap a card to have it ready.'))}
@@ -1041,7 +1055,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
             </div>
           ) : cards ? (
             // Hand view on an upright phone: two overlapping rows, so the cards can be big.
-            (handView || jumboBid) && layout === 'tall' && sorted.length > 7
+            (handView || jumboBid || jumboPlay) && layout === 'tall' && sorted.length > 7
               ? <div className="hv-rows">{fan(sorted.slice(0, Math.ceil(sorted.length / 2)), 'a')}{fan(sorted.slice(Math.ceil(sorted.length / 2)), 'b')}</div>
               : fan(sorted, '')
           ) : (
@@ -1059,49 +1073,8 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
     </>
   );
 
-  return (
-    <>
-      {handView || jumboBid ? (
-        <HandView jumbo={jumboBid} onRoom={setHandRoom} unbid={unbid} scoreText={scoreText} posOf={posOf} reactions={reactions} onReact={canReact ? () => setReactTo(mySeat) : null} mySeat={mySeat} table={table} st={st} myTurn={myTurn} left={left} hurry={hurry} call={call}
-          handArea={<>{handArea}{layout !== 'wide' && !jumboBid && bluff}</>} actionArea={actionArea} onTable={jumboBid ? null : () => setHandView(false)} onMore={() => setCallOpen(true)}
-          onJoinCall={() => setJoinOpen(true)} entry={seatEntry(hand, mySeat)}
-          onTracker={table.settings.cardTracker && table.phase === 'playing' ? () => setTrackerOpen(true) : null} />
-      ) : <>
-      <header className="online-top">
-        <div className="online-scores">
-          {[0, 1].map((t) => (
-            <div key={t} className={`online-team t${t}`} aria-label={game.teams[t].name}>
-              <span>{game.teams[t].name}</span>
-              <span className="team-faces">
-                {SEATS.map((_, s) => s).filter((s) => teamOf(s) === t).map((s) => {
-                  const who = table.seats[s];
-                  return <Avatar key={s} value={who ? icons[who.id] : null} name={who?.name ?? '?'} bot={who?.bot} />;
-                })}
-              </span>
-              <span className="team-score">
-                <b><CountUp value={st[t].score} /></b>
-                {game.rules.bagsEnabled && <BagMeter bags={st[t].bags} limit={game.rules.bagsLimit} />}
-              </span>
-            </div>
-          ))}
-        </div>
-        <div className="online-meta">
-          {/* Which hand, what it's played to, and (while bidding and playing) the books nobody has bid on */}
-          <div className="meta-card" aria-label={tr('Hand {n} · to {target}', { n: handNo, target: game.target })}>
-            <span className="mc-line"><small>{tr('Hand')}</small> <b>{handNo}</b></span>
-            <span className="mc-line mc-sub"><small>{tr('To')}</small> <b>{game.target}</b></span>
-            {unbid != null && (
-              <span className={`mc-unbid${unbid < 0 ? ' over' : ''}`} title={tr('Books nobody has bid on yet')}>
-                {unbid >= 0 ? <><b>{unbid}</b> <small>{tr('unbid')}</small></> : <><b>+{-unbid}</b> <small>{tr('over')}</small></>}
-              </span>
-            )}
-          </div>
-          {table.settings.cardTracker && !tv && table.phase === 'playing' && (
-            <button type="button" className="tracker-btn" onClick={() => setTrackerOpen(true)} aria-label={tr('Cards played and cards left')}>
-              🃏 {tr('Cards')}
-            </button>
-          )}
-          {!tv && (
+  // The ••• menu: in the top bar of the table, and of the Jumbo play screen.
+  const tableMenu = !tv && (
             <TableMenu items={[
               call.joined
                 ? { icon: 'video', label: tr('Video chat settings'), onClick: () => setCallOpen(true) }
@@ -1144,7 +1117,106 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
               onSave && { icon: 'home', label: tr('Save for later'), note: tr('Pick it up again from the home screen'), onClick: onSave },
               { icon: 'close', label: isHost ? tr('End game') : tr('Leave game'), danger: true, onClick: onLeave },
             ]} />
+  );
+
+  // Jumbo play: one short row on top (scores and bags, hand and target, menu), whose turn, the four players in a tight
+  // diamond, each with the card they've just played in big print beside their name, then your hand in two big rows.
+  const bigCard = (c) => {
+    if (!c) return <span className="jp-chip empty" />;
+    if (c.style === 'papi-wait') return <span className="jp-chip back">?</span>;
+    const { rank, suit } = parseCard(c.card);
+    return <span className={`jp-chip${suit.red ? ' red' : ''}`}><b>{rank}</b><i>{suit.sym}</i></span>;
+  };
+  const jumboPlayView = jumboPlay && (
+    <div className={`jumbo-play${myTurn ? ' my-turn' : ''}`}>
+      <header className="jp-top">
+        {[0, 1].map((t) => (
+          <div key={t} className={`jp-team t${t}`}>
+            <b><CountUp value={st[t].score} /></b>
+            {game.rules.bagsEnabled && <BagMeter bags={st[t].bags} limit={game.rules.bagsLimit} />}
+          </div>
+        ))}
+        <div className="jp-hand-no"><span>{tr('Hand')} <b>{handNo}</b></span><span>{tr('To')} <b>{game.target}</b></span></div>
+        {table.settings.cardTracker && (
+          <button type="button" className="icon-btn round small" onClick={() => setTrackerOpen(true)} aria-label={tr('Cards played and cards left')}>🃏</button>
+        )}
+        {tableMenu}
+      </header>
+      <div className="jp-status">{showingLast ? (r.lastTrick.winner === mySeat ? tr('You take it') : tr('{name} takes it', { name: table.seats[r.lastTrick.winner]?.name })) : myTurn ? tr('Your turn') : turnText(table)}</div>
+      <div className="jp-diamond">
+        {SEATS.map((_, s) => {
+          const who = table.seats[s];
+          if (!who) return null;
+          const mine = s === mySeat;
+          const stream = !who.bot ? videoOf(who.id) : null;
+          const showVideo = stream && hasVideo(stream) && (!mine || call.camOn);
+          const turn = r?.turn === s && table.phase === 'playing' && !showingLast;
+          const won = showingLast && r.lastTrick.winner === s;
+          return (
+            <div key={s} className={`jp-seat ${posOf(s)} t${teamOf(s)}${turn ? ' turn' : ''}${won ? ' won' : ''}`} data-seat={s} onClick={() => tapSeat(s)}>
+              <div className="jp-who">
+                <span className="jp-pic">
+                  {/* their video (and so their voice) plays here; a picture when they have no camera on */}
+                  {stream && <VideoTile stream={stream} muted={mine || !call.speakerOn} mirrored={mine} className={showVideo ? '' : 'no-video'} />}
+                  {!showVideo && <Avatar value={icons[who.id]} name={who.name} bot={who.bot} className="seat-icon" />}
+                </span>
+                <span className="jp-name">{mine ? tr('You') : who.name}</span>
+                <b className="jp-books">{scoreText(s)}</b>
+                {r?.dealer === s && <span className="jp-dealer">D</span>}
+              </div>
+              {bigCard(trickCards.find((c) => c.seat === s))}
+            </div>
+          );
+        })}
+      </div>
+      <div className="jp-hand" ref={jpHandRef}>{handArea}</div>
+      <div className="jp-action">{actionArea}</div>
+    </div>
+  );
+
+  return (
+    <>
+      {jumboPlayView || (handView || jumboBid ? (
+        <HandView jumbo={jumboBid} onRoom={(x) => setHandRoom((p) => (p && p.h === x.h && p.w === x.w ? p : x))} unbid={unbid} scoreText={scoreText} posOf={posOf} reactions={reactions} onReact={canReact ? () => setReactTo(mySeat) : null} mySeat={mySeat} table={table} st={st} myTurn={myTurn} left={left} hurry={hurry} call={call}
+          handArea={<>{handArea}{layout !== 'wide' && !jumboBid && bluff}</>} actionArea={actionArea} onTable={jumboBid ? null : () => setHandView(false)} onMore={() => setCallOpen(true)}
+          onJoinCall={() => setJoinOpen(true)} entry={seatEntry(hand, mySeat)}
+          onTracker={table.settings.cardTracker && table.phase === 'playing' ? () => setTrackerOpen(true) : null} />
+      ) : <>
+      <header className="online-top">
+        <div className="online-scores">
+          {[0, 1].map((t) => (
+            <div key={t} className={`online-team t${t}`} aria-label={game.teams[t].name}>
+              <span>{game.teams[t].name}</span>
+              <span className="team-faces">
+                {SEATS.map((_, s) => s).filter((s) => teamOf(s) === t).map((s) => {
+                  const who = table.seats[s];
+                  return <Avatar key={s} value={who ? icons[who.id] : null} name={who?.name ?? '?'} bot={who?.bot} />;
+                })}
+              </span>
+              <span className="team-score">
+                <b><CountUp value={st[t].score} /></b>
+                {game.rules.bagsEnabled && <BagMeter bags={st[t].bags} limit={game.rules.bagsLimit} />}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="online-meta">
+          {/* Which hand, what it's played to, and (while bidding and playing) the books nobody has bid on */}
+          <div className="meta-card" aria-label={tr('Hand {n} · to {target}', { n: handNo, target: game.target })}>
+            <span className="mc-line"><small>{tr('Hand')}</small> <b>{handNo}</b></span>
+            <span className="mc-line mc-sub"><small>{tr('To')}</small> <b>{game.target}</b></span>
+            {unbid != null && (
+              <span className={`mc-unbid${unbid < 0 ? ' over' : ''}`} title={tr('Books nobody has bid on yet')}>
+                {unbid >= 0 ? <><b>{unbid}</b> <small>{tr('unbid')}</small></> : <><b>+{-unbid}</b> <small>{tr('over')}</small></>}
+              </span>
+            )}
+          </div>
+          {table.settings.cardTracker && !tv && table.phase === 'playing' && (
+            <button type="button" className="tracker-btn" onClick={() => setTrackerOpen(true)} aria-label={tr('Cards played and cards left')}>
+              🃏 {tr('Cards')}
+            </button>
           )}
+          {tableMenu}
         </div>
       </header>
 
@@ -1271,7 +1343,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
           <div className="dock-action">{actionArea}</div>
         </div>
       )}
-      </>}
+      </>)}
 
       {rulesOpen && <RulesSheet gameId="spades" onClose={() => setRulesOpen(false)} />}
       {trackerOpen && table.settings.cardTracker && (
