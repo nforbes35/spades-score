@@ -1062,12 +1062,16 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
           ))}
         </div>
         <div className="online-meta">
-          <span>{tr('Hand {n} · to {target}', { n: handNo, target: game.target })}</span>
-          {unbid != null && (
-            <span className={`unbid-chip${unbid < 0 ? ' over' : ''}`} title={tr('Books nobody has bid on yet')}>
-              {unbid === 1 ? tr('1 book unbid') : unbid >= 0 ? tr('{n} books unbid', { n: unbid }) : tr('Overbid by {n}', { n: -unbid })}
-            </span>
-          )}
+          {/* Which hand, what it's played to, and (while bidding and playing) the books nobody has bid on */}
+          <div className="meta-card" aria-label={tr('Hand {n} · to {target}', { n: handNo, target: game.target })}>
+            <span className="mc-line"><small>{tr('Hand')}</small> <b>{handNo}</b></span>
+            <span className="mc-line mc-sub"><small>{tr('To')}</small> <b>{game.target}</b></span>
+            {unbid != null && (
+              <span className={`mc-unbid${unbid < 0 ? ' over' : ''}`} title={tr('Books nobody has bid on yet')}>
+                {unbid >= 0 ? <><b>{unbid}</b> <small>{tr('unbid')}</small></> : <><b>+{-unbid}</b> <small>{tr('over')}</small></>}
+              </span>
+            )}
+          </div>
           {table.settings.cardTracker && !tv && table.phase === 'playing' && (
             <button type="button" className="tracker-btn" onClick={() => setTrackerOpen(true)} aria-label={tr('Cards played and cards left')}>
               🃏 {tr('Cards')}
