@@ -8,6 +8,7 @@ import { useWakeLock } from './lib/fx.js';
 import { Icon, PlayingCard, BagMeter } from './components.jsx';
 import { VideoTile, useTvStart, SoundPrompt } from './Video.jsx';
 import { tr, getLang, setLang } from './lib/i18n.js';
+import { toggleFullscreen } from './lib/fullscreen.js';
 
 /**
  * TV view: open on a smart TV's browser, a laptop on HDMI, or an iPad mirrored to an Apple TV.
@@ -56,7 +57,7 @@ export default function TvApp({ code, onLeave }) {
         <button type="button" onClick={call.toggleSpeaker} aria-label={call.speakerOn ? tr('Turn sound off') : tr('Turn sound on')}>
           <Icon name={call.speakerOn ? 'speaker' : 'speakerOff'} size={18} />
         </button>
-        <button type="button" onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})} aria-label={tr('Full screen')}>
+        <button type="button" onClick={toggleFullscreen} aria-label={tr('Full screen')}>
           <Icon name="expand" size={18} />
         </button>
         <button type="button" onClick={() => { if (confirm(tr('Close the TV view?'))) onLeave(); }} aria-label={tr('Close TV view')}>
@@ -84,9 +85,10 @@ function useIdleCursor() {
       timer.current = setTimeout(() => setIdle(true), 3000);
     };
     wake();
-    addEventListener('mousemove', wake);
-    addEventListener('touchstart', wake);
-    return () => { removeEventListener('mousemove', wake); removeEventListener('touchstart', wake); clearTimeout(timer.current); };
+    // A TV remote's arrows and OK come in as key presses: those bring the buttons back too.
+    const events = ['mousemove', 'touchstart', 'pointerdown', 'keydown'];
+    events.forEach((e) => addEventListener(e, wake));
+    return () => { events.forEach((e) => removeEventListener(e, wake)); clearTimeout(timer.current); };
   }, []);
   return idle;
 }

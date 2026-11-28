@@ -26,6 +26,7 @@ import { VideoTile, CallButtons, SoundNote, useTvStart, SoundPrompt } from './Vi
 import { HandRow } from './Scoreboard.jsx';
 import { history } from './lib/scoring.js';
 import { tr, tx, langMsg, tMsg, getLang, setLang, LANGS } from './lib/i18n.js';
+import { toggleFullscreen } from './lib/fullscreen.js';
 
 const ID_KEY = 'spades-device-id';
 const TV_ID_KEY = 'spades-tv-id';
@@ -1978,7 +1979,7 @@ export function TvControls({ call, onLeave, view, onView, grid, onGrid }) {
         <button type="button" onClick={call.toggleSpeaker} aria-label={call.speakerOn ? tr('Turn sound off') : tr('Turn sound on')}>
           <Icon name={call.speakerOn ? 'speaker' : 'speakerOff'} size={18} />
         </button>
-        <button type="button" onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})} aria-label={tr('Full screen')}>
+        <button type="button" onClick={toggleFullscreen} aria-label={tr('Full screen')}>
           <Icon name="expand" size={18} />
         </button>
         <button type="button" onClick={() => { if (confirm(tr('Close the TV view?'))) onLeave(); }} aria-label={tr('Close TV view')}>
