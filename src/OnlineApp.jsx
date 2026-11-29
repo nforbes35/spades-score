@@ -851,16 +851,6 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   // Your cards' strip along the bottom: its real height, so the table above leaves exactly that much room (Jumbo uses
   // it; a fixed guess left an empty band on iPhones).
   const dockRef = useRef(null);
-  const jpHandRef = useRef(null);
-  useLayoutEffect(() => {
-    const el = jpHandRef.current;
-    if (!el) return undefined;
-    const tell = () => setHandRoom((p) => (p && p.h === el.clientHeight && p.w === el.clientWidth ? p : { h: el.clientHeight, w: el.clientWidth }));
-    const ro = new ResizeObserver(tell);
-    ro.observe(el);
-    tell();
-    return () => ro.disconnect();
-  });
   useLayoutEffect(() => {
     const el = dockRef.current;
     const root = document.documentElement;
@@ -1018,6 +1008,18 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   const jumboPlay = jumboActive() && !tv && mySeat >= 0 && layout === 'tall' && !big
     // (and while the hand's score shows: it opens over this screen, no switching back to the table)
     && ['playing', 'scored', 'over'].includes(table.phase);
+  const jpHandRef = useRef(null);
+  // Measured when the space really changes (not after every redraw), and only by steps of 4px or more: a redraw
+  // after each measurement could otherwise nudge it back and forth for ever (it did, at the end of a hand:
+  // "Something went wrong").
+  useLayoutEffect(() => {
+    const el = jpHandRef.current;
+    if (!jumboPlay || !el) return undefined;
+    const ro = new ResizeObserver(() => setHandRoom((p) => roomOf(p, el)));
+    ro.observe(el);
+    setHandRoom((p) => roomOf(p, el));
+    return () => ro.disconnect();
+  }, [jumboPlay]);
   const twoRows = sorted.length > 7;
   const jumboMaxW = !(jumboBid || jumboPlay) ? Infinity
     // Two rows, each a card tall (1.4 × its width) plus 35 for the fan's curve and lift, the second pulled up by 18%
@@ -1183,7 +1185,7 @@ function OnlineTable({ reactions = [], react, teases = {}, tease, alerts = null,
   return (
     <>
       {jumboPlayView || (handView || jumboBid ? (
-        <HandView jumbo={jumboBid} onRoom={(x) => setHandRoom((p) => (p && p.h === x.h && p.w === x.w ? p : x))} unbid={unbid} scoreText={scoreText} posOf={posOf} reactions={reactions} onReact={canReact ? () => setReactTo(mySeat) : null} mySeat={mySeat} table={table} st={st} myTurn={myTurn} left={left} hurry={hurry} call={call}
+        <HandView jumbo={jumboBid} onRoom={(el) => setHandRoom((p) => roomOf(p, el))} unbid={unbid} scoreText={scoreText} posOf={posOf} reactions={reactions} onReact={canReact ? () => setReactTo(mySeat) : null} mySeat={mySeat} table={table} st={st} myTurn={myTurn} left={left} hurry={hurry} call={call}
           handArea={<>{handArea}{layout !== 'wide' && !jumboBid && bluff}</>} actionArea={actionArea} onTable={jumboBid ? null : () => setHandView(false)} onMore={() => setCallOpen(true)}
           onJoinCall={() => setJoinOpen(true)} entry={seatEntry(hand, mySeat)}
           onTracker={table.settings.cardTracker && table.phase === 'playing' ? () => setTrackerOpen(true) : null} />
@@ -1592,7 +1594,7 @@ function HandView({ jumbo = false, onRoom, unbid = null, scoreText, posOf, react
   useLayoutEffect(() => {
     const el = handBox.current;
     if (!jumbo || !onRoom || !el) return undefined;
-    const tell = () => onRoom({ h: el.clientHeight, w: el.clientWidth });
+    const tell = () => onRoom(el);
     const ro = new ResizeObserver(tell);
     ro.observe(el);
     tell();
@@ -1903,6 +1905,13 @@ function CardTracker({ played, mine }) {
       <p className="footnote">{tr('Grey: already played. Outlined: in your hand.')}</p>
     </div>
   );
+}
+
+/** The space a hand has ({ h, w }), kept as it was unless it changed by 4px or more (so it can't bounce). */
+function roomOf(prev, el) {
+  const h = el.clientHeight, w = el.clientWidth;
+  if (prev && Math.abs(prev.h - h) < 4 && Math.abs(prev.w - w) < 4) return prev;
+  return { h, w };
 }
 
 /** Your mic and camera, on your own seat so they're never in the way; the rest is one tap away. */

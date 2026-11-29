@@ -33,6 +33,8 @@ export async function devAuto(step) {
     await wait(1200);
     [...document.querySelectorAll('button, [role=button], .choice, a')].find((x) => x.textContent.trim().startsWith('Play Online'))?.click();
     await wait(1500);
+    if (step === 'game') [...document.querySelectorAll('[role=radio], button')].find((x) => x.textContent.trim() === '250')?.click();
+    await wait(300);
     btn('Sit here')?.click();
     await wait(600);
     [...document.querySelectorAll('button')].find((x) => x.textContent.includes('Fill empty seats'))?.click();
@@ -45,9 +47,9 @@ export async function devAuto(step) {
     btn('3')?.click();
     await wait(300);
     [...document.querySelectorAll('button')].find((x) => /^Bid 3/.test(x.textContent.trim()))?.click();
-    if (step !== 'hand') return;
+    if (step !== 'hand' && step !== 'game') return;
     // Play the whole hand: whenever it's this player's turn, the first card that can be played.
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < (step === 'game' ? 4000 : 600); i++) {
       const hand = document.querySelector('.jp-hand, .hand-dock');
       if (document.querySelector('.my-turn, .dock-head') && hand) {
         const c = hand.querySelector('.pcard:not(.dim)');
@@ -58,7 +60,17 @@ export async function devAuto(step) {
           [...document.querySelectorAll('button')].find((x) => /^Play/.test(x.textContent.trim()))?.click();
         }
       }
-      if (document.querySelector('.hand-result, .result-sheet') || /Hand 2/.test(document.body.innerText)) break;
+      if (step === 'hand' && (document.querySelector('.hand-result, .result-sheet') || /Hand 2/.test(document.body.innerText))) break;
+      if (step === 'game') {
+        if (document.querySelector('.oops') || /Play again, same seats|Waiting for the host to start another/.test(document.body.innerText)) break;
+        // each new hand: show the cards and bid 3
+        btn('Show my cards')?.click();
+        if (btn('3') && [...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Choose your bid')) {
+          btn('3').click();
+          await wait(300);
+          [...document.querySelectorAll('button')].find((x) => /^Bid 3/.test(x.textContent.trim()))?.click();
+        }
+      }
       await wait(500);
     }
   } catch (e) { console.warn('devauto', e); }
